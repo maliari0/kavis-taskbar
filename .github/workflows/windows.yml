@@ -1,0 +1,28 @@
+name: Windows derleme
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Windows x64
+        shell: cmd
+        run: call Kaynak\build.cmd
+      - name: EXE sürümünü denetle
+        shell: pwsh
+        run: |
+          $source = Get-Content -Raw Kaynak/Main.cs
+          if ($source -notmatch 'AssemblyFileVersion\("([0-9.]+)"\)') { throw 'Sürüm bilgisi eksik' }
+          $expected = $Matches[1]
+          $actual = (Get-Item Kaynak/Kavis.exe -ErrorAction Stop).VersionInfo.FileVersion
+          if ($actual -ne $expected) { throw "Beklenen $expected, bulunan $actual" }
+          Get-FileHash Kaynak/Kavis.exe -Algorithm SHA256
