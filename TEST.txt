@@ -1,0 +1,29 @@
+﻿Kavis 1.4.3 • 28 Aralık 2026
+Windows x64 • .NET Framework 4.8 • İmzasız
+
+DERLEME
+Linux üzerinde Roslyn 4.8 ve C# 5 kullanıldı. Microsoft .NET Framework 4.8 referans derlemeleri ve Windows SDK 10.0.19041.1 sözleşmeleri kullanılarak Windows GUI x64 EXE oluşturuldu. Windows üzerinde yeniden derleme için Kaynak klasöründeki build.cmd yerel Windows meta verilerini kullanır.
+
+DOĞRULAMA
+12 mantık testi geçti. Üretim kodundaki seçim, metin normalizasyonu, sıralama ve hedef atama metotları kaynak dosyalardan alınıp ayrı bir .NET 8 test programında örnek kayıtlarla çalıştırıldı. DaVinci Resolve ve Control Panels adları örnek veridir. Uygulamalar başlatılmadı.
+Kaynaklardaki Windows testine adın ve yolun görünür metin elemanlarında yer aldığını denetleyen bir kontrol eklendi.
+
+SINIRLAR
+Windows 10 ve 11 üzerinde başlatma, pencere görünümü, simgeler, fare ve klavye etkileşimi, gerçek program listesi ve çalıştırma burada denenmedi. Windows arayüz testi ve önceki sürümün 370 kontrolü bu derlemede çalıştırılmadı. Önceki sürümün performans ölçümleri bu sürüme aktarılmadı.
+
+MANTIK TESTLERİ
+PASS Resolve ranks above Control Panels
+PASS same label keeps distinct paths
+PASS Turkish case and spacing
+PASS Turkish normalized appref
+PASS packaged application target
+PASS empty query and duplicate path
+PASS no result is an empty list
+PASS empty selection cannot overwrite slot
+PASS file cannot become application
+PASS label and shortcut point to the same app
+PASS explicit helper selection
+PASS package identifier preserved
+
+Kavis.exe SHA-256
+22c9af8935720ae82b8046b896212158afd426e4016010ab2c4d71f544857acf

@@ -1,0 +1,97 @@
+﻿KAVİS 1.4.3    •    Windows x64    •    .NET Framework 4.8
+
+1.4.3 • REVOLVER
+Windows x64 için çapraz derlendi. Bu derlemenin Windows masaüstündeki çalışması henüz doğrulanmadı. Sınama kapsamı TEST.txt dosyasında.
+
+Ayarlar → Revolver → Halka ve makrolar bölümünden bir yuva seç. Uygulama türünde Listeden seç düğmesine bas. Ad ve konumu kontrol et. Satıra tıklayıp Seç düğmesini kullanabilir veya çift tıklayabilirsin. Klavyede yön tuşlarıyla bir satır seçip Enter tuşuna bas. Esc değişiklik yapmadan kapatır. Arama metni değişince önceki seçim temizlenir. Listede olmayan bir uygulama için Gözat düğmesiyle dosyasını seçebilirsin.
+
+BAŞLARKEN
+1. Önce açık Kavis’i Ayarlar > Kavis’ten çık ile kapat. Önceki sürüme dönebilmek için %LOCALAPPDATA%\Kavis klasörünü yedekle.
+2. ZIP’in tamamını yeni bir klasöre ayıkla. Kurulum ve yönetici izni gerekmez. Kavis.exe dosyasını aç. Önceki başlangıç kısayollarını kontrol et.
+3. EXE dijital olarak imzalanmadı. Windows SmartScreen tanınmayan uygulama uyarısı gösterebilir. Kaynağına güvenmediğin dosyayı çalıştırma. Sistem korumasını kapatma. Kaynak kodu inceleyip GitHub deposundaki Kaynak\build.cmd ile kendin de derleyebilirsin.
+4. İlk açılışta arama kısayolunu seçebilirsin. Önerilen seçim Ctrl + Alt + Space. Önceki ayarlar korunur. İlk kurulumda görev çubuğunu gizleme, Windows tuşu, disk taraması, bildirimler, çevrimiçi sözler ve otomatik başlangıç ayrı ayrı seçilir. Hiçbirini seçmeden devam edebilirsin.
+
+ÇENTİK
+Ctrl + Alt + K → Çentik. İlk kurulumda anahtarı aç. Üst kenara yapıştır seçeneğiyle ekranın üstüne yaslanır. Saat ve tarihi ayrı ayrı gösterebilir veya yerlerini değiştirebilirsin. Üzerinde bekleyince müzik denetimleri görünür. Tıklayınca oynatıcı açılır. Tekrar tıkla veya Esc ile daralt. Çentikteki saat ve tarih takvim açmaz. Eski kartlar ve dosya bırakma alanı kaldırıldı. Dosyaları Dock’taki rafa bırakabilirsin.
+İlerleme çubuğunu sürüklemek için oynatıcının Windows üzerinden konum değiştirmeyi desteklemesi gerekir. Medya bilgisi kaybolursa son parça en fazla beş saniye gösterilir. Ardından oynatıcı medya bekler. Müzik bölümünden dalgayı, kapak ışığını ve bas, vokal, tiz görsel tepkilerini değiştirebilirsin.
+
+ÇENTİK IŞIKLARI
+Işıklar → Efekt → Klasik ve ardından Zarif seç. İlk kurulumda bu ayarlar seçilidir. Güncellemede kayıtlı efekt ve değerler korunur. 25 efekt bulunur. İnce duman için Sis veya Nebula, kıvılcım için Köz veya Yıldız tozu seç. Yansıma kapak rengi mevcutsa onu kullanır. Işıklar ekran kenarı efektlerinden ayrı açılır. Önizle düğmesi örnek tepki gösterir. Gerçek tepki için önizlemenin bitmesini bekle ve Müziğe tepki ver seçeneğini aç. Sistem çıkışı kullanılır. Mikrofon kullanılmaz.
+
+BİLDİRİMLER
+Bildirim testleri seçili gösterim ve sessiz mod ayarlarına uyar. Çentik açıkken Çentik → Bildirimler → Gösterim bölümünden Çentik seç. Genel Bildirimler sayfasında Varsayılan için İkisi seç. Uygulama özelinde farklı seçim varsa öncelik ondadır. Dene ile örnek bildirimin çentiğe ve dört kenara gelişini kontrol et. Bu deneme Windows bildirim erişimini doğrulamaz. Örnekler geçmişe ve okunmamış işaretlerine eklenmez.
+Bildirimler sayfasından erişimi denetle. Windows izin vermezse Görünen bildirimleri yansıt seçeneğini deneyebilirsin. Bu deneysel özellik her bildirimi okuyamayabilir. Çentik > Bildirimler bölümünde gösterimi, süreyi ve uygulamaya özel efekti seç. Bildirim metinlerini gizleyebilirsin. Bildirim tıklamasının hedefi Windows ve gönderen uygulamaya bağlıdır.
+
+REVOLVER GÖRÜNÜMÜ
+Revolver → Görünüm → Yüzey menüsüne Liquid Glass, Frosted, Obsidian, Floating, Minimal ve Neon eklendi. Önceki yüzey seçimin korunur. Görünüm kaydetme ve geri alma, halka komutlarıyla makroları değiştirmez. Manyetik seçimi, komşu düğmelerin hareketini ve bekleyerek alt menü açmayı ayrı ayrı kapatabilirsin.
+
+TEMİZLE PANELİ
+Temizle veya işlemci ve bellek göstergesine tıkla. Hesaplama tamamlandığında seçili klasörlerde uygun dosya varsa düğme etkinleşir. Eklediğin klasörlerde içerik kalıcı olarak silinir. Uygulamaları kapatmadan önce çalışmalarını kaydet.
+
+KAVİS REVOLVER
+Ctrl + Alt + K ile ayarları aç. Soldan Revolver’ı seç ve anahtarı aç. İlk kurulumda kapalıdır. Önizle, uygulama ya da makro çalıştırmadan halkayı gösterir. Başlangıçta Genel profilinde Dosya Gezgini, Arama, ekran alıntısı, Studio Light, sessize alma, notlar, hesap makinesi ve uygulamalar bulunur.
+
+KULLANIM
+Alt tuşunu basılı tutarken farenin sağ tuşuna bas. İmleci istediğin simgeye götür, sağ tuşu ve Alt tuşunu bırak. Animasyonu beklemeden ilgili yönde hızlı bir hareket de yapabilirsin. Tuş komutları için değiştirici tuşları bırak. Fare tekerleği halkayı adım adım döndürür. Esc kapatır. Alt menüden sağ tıkla geri dön. Merkez başlangıçta Kapat olarak ayarlıdır. Değiştirirsen hareket etmeden bırakmak merkezdeki işlevi çalıştırır.
+
+TETİKLEYİCİLER
+Basılı tut ve bırak veya Tıkla ve seç modunu kullan. İkinci modda menüyü aynı tetikleyiciyle yeniden kapatabilirsin. Klavye, sol, sağ, orta ve iki yan tuş desteklenir. Normal sol ve sağ tık için en az bir değiştirici gerekir. Fare kısayolu etkin olduğu sürece seçtiğin hareketi Kavis alır. Çakışırsa değiştir veya anahtarı kapat. Anahtar kapanınca fare dinleyicisi ve varsa klavye kısayolu kaldırılır. Halka kapalıyken çizim ve imleç takip zamanlayıcısı durur.
+
+HALKA VE MAKROLAR
+Yuva seç ve İşlem türünü ayarla. Simgeyi başka yuvaya sürükleyerek takas et. Gezgin’den dosya, EXE, klasör veya kısayol bırakabilirsin. Çoklu bırakma seçtiğin yuvadan itibaren görünen yuvaları değiştirir. Ortadaki düğme de özelleştirilebilir. Özel simgeler kaynak dosyalarından okunur. Dosya taşınırsa simgeyi yeniden seç.
+Makro seçerek uygulama, dosya, klasör, web sitesi, kısayol, Kavis işlevi veya bekleme adımları ekle. Bir adımın adına tıklayıp hedefini belirle. Oklarla sırala. Örneğin Premiere Pro’yu aç, üç saniye bekle, proje klasörünü aç ve Studio Light’ı aç. Başka uygulamaya geçildiğinde yanlış pencereye tuş göndermemek için klavye adımı durur. Bekleme sırasında Esc veya Revolver’ı kapatmak kalan adımları iptal eder. Başlamış uygulamalar kapanmaz. Temizle işlevi yalnızca paneli açar. Güvendiğin programları ve kısayolları kullan. Ayar yedekleri özel yolları ve makroları içerebilir.
+
+GÖRÜNÜM VE PROFİLLER
+Her profilde 4, 6, 8, 10 veya 12 yuva ile tek ya da çift halka seç. Görünüm sekmesinde yüzeyi, dilimleri, simge boyutunu, uzaklığı, saydamlığı, vurgu rengini, parlamayı ve animasyonu ayarla. Cam, saydam renk geçişleri kullanır. Çift halka en fazla 24 çevre yuvası gösterir. Azalttığın yuvaların içeriği korunur.
+Profiller sekmesinde varsayılan halkayı seç veya bir EXE adına bağla. Aynı EXE için ilk eşleşme kullanılır. Düzenlenen halka, varsayılan halkadan farklı olabilir. Her uygulamada tek menü istersen otomatik geçişi kapat. Premiere Pro ve Photoshop örneklerini buradan ekleyebilirsin. Uygulamadaki tuş bağlarını kontrol et. Nest ve Adjustment Layer için kendi tuşlarını atamalısın. Alt menü oluşturmak için yuvada Alt menü seç. Sonra ilgili halkayı Düzenlenen halka listesinden düzenle.
+
+DİĞER ÖZELLİKLER
+Dock’un sistem bölümündeki iki anahtarlı Denetim simgesine bas. Önceden Ses aracını eklediysen aynı yerde Denetim görünür. Tekrar basarak veya Esc ile kapat. Wi-Fi simgesine tıkla. Ses ve parlaklığı dikey sürükleyerek, tekerlekle veya odaklandıktan sonra yön tuşlarıyla ayarla.
+Ayarlar penceresinde Saat, Studio Light ve Temizle doğrudan sol menüdedir. Üst kutuya parlaklık yazınca Işıklar altındaki ilgili sürgü açılır. Monitör için ekran parlaklığı yaz. Saatte sol tık takvimi, sağ tık galeriyi açar.
+Ayarlar > Işıklar altında Net, İpek, Duman ve Hayalet dokuları var. Duman için yumuşaklığı ve duman yoğunluğunu yükselt. Hayalet için çizgi sıfır, parlaklık %19 ve kıvılcım kapalı. Çizgiyle duman birlikte sıfırsa kenar efekti görünmez. Doku seçimi ışıkların gücünü, çizgi ve dalga boyutunu, yumuşaklığı, dumanı, hareketi ve kıvılcımları değiştirir. Sürgüler Gelişmiş bölümünde. Müzik ışıklarının açık veya kapalı olduğu kaydedilir. Gerçek sesi izlemek için Müzik ışıkları anahtarını aç. Bildirimler ayrı ayarlanır.
+
+DOCK’U DÜZENLE
+Boş alana sağ tıkla ve ilk seçeneğe bas. Öğeyi sürükleyip öteki öğenin sol veya sağ yarısına bırak. Çarpıyla kaldır. Üstteki Ekle rafından sürükle veya tıkla. Uygulamayı kaldırmak bilgisayardan silmez. Ayraç eklemek için + Ayraç seç. Düzenleme sırasında ayraç taşınır, Bitti sonrasında boyut ayarlar. Her şeyi kaldırırsan boş alana sağ tıkla.
+Boyut, aralık, köşe, saydamlık, zemin rengi ve yüzey burada değiştirilebilir. Geri al düzenleme oturumu içindeki son değişikliği geri sarar. Varsayılana dön, ad vererek kaydettiğin düzenleri korur. Bir düzen adı yazıp Kaydet’e bas. Düzen seç listesini kullanarak geri çağır. Bitti ile çık.
+Ekranda konum için Ayarlar > Dock > Dock hizası, bölümleri ayrı taşımak için Bölüm sırası içindeki Sol, Orta ve Sağ düğmelerini kullan. Tek tek öğeleri istediğin yere bırakmak için tek sırayı seç. Çift sırada uygulamalar ve sistem öğeleri diğer modüllerden ayrı bir satırda kalır. Bağlantılar aracını Ekle rafında bulabilirsin. EXE ve LNK dosyalarını sabitlemek için Dock’un boş yerine bırak. Raf ve çöp kendi işlemlerini yapar.
+
+DOCK
+Varsayılan tek sıra. 0.6’daki ince çizgilerden birini tutup yukarı sürükle, Dock büyür. Aşağı sürükle, küçülür. Boyut bırakınca kaydedilir. Simge sınırları 32–72. Dar ekranda araçların veya simgelerin üzerinde tekerleği döndür. Uygulamalar için dokuz noktaya, güç seçenekleri için altındaki simgeye bas. Kapat ve yeniden başlat için onay istenir. Dock’a sağ tıklayarak da menüyü açabilirsin.
+Ayarlar > Dock > Bölüm sırası listesindeki bir satırı sürükleyerek taşı veya tıklayarak açıp kapat. Çift sırada sistem ve uygulamalar aynı sırada yer alır. Araçları kendi listelerinde sürükleyebilirsin. Dock’ta uygulama simgelerini sürükle, sağ tıkla pencere işlemlerini aç, orta tıkla yeni pencere iste. Dar ekranda +N taşan simgeleri listeler. En sağ kenar masaüstünü gösterir.
+Cam, yarı saydam bir renk geçişidir. Duvar kâğıdını bulanıklaştırmaz. Raftan kaldırmak asıl dosyayı silmez.
+Windows çubuğunu değiştirme birincil ekran içindir. Sistem tepsisine sistem bölümündeki yukarı oktan veya Dock’a sağ tıklayıp Sistem tepsisi ile ulaş. Windows’un gerçek simgeleri için çubuk geçici olarak 14 saniye görünür. Fare çubuğun üzerindeyse süre uzar. Yeniden tıklayarak kapatabilirsin.
+Acil durumda Windows-Cubugunu-Geri-Getir.cmd dosyasını çalıştır. Kavis kendi gizlediği çubuğu çıkışta geri getirir. Ayrı yardımcı işlem beklenmeyen kapanışta geri yüklemeyi dener. Yardımcı da sonlandırılırsa otomatik kurtarma garanti edilemez.
+
+TEMİZLE VE DOSYALAR
+Yeni kurulumda Temizle görünür. Önceki kullanıcılar Ayarlar > Dock > Dock araçları bölümünden ekleyebilir. Su ve İndirilenler isteğe bağlıdır. Varsayılan temizlik kullanıcı profilindeki yerel Temp ve TMP klasörlerinde son 24 saatte oluşturulan veya değiştirilen dosyalar ile kullanımda olan dosyaları atlar.
+Temizle simgesine sol veya sağ tıklamak ya da CPU ve RAM göstergesine basmak yalnızca paneli açar. Boyutlar arka planda hesaplanır. Pasif klasörler toplama girmez. Kaldır seçeneği klasörü listeden çıkarır. Temp’i geri eklemek mümkündür. Dosya kilitleri ve erişim izinleri taramadan sonra değişirse sonuç tahminden farklı olabilir. Boyutlar dosyaların mantıksal boyutudur.
+DİKKAT — Ayarlar > Temizle bölümünde veya bu panelde eklediğin klasörlerin etkin olanlarında, büyük Temizle düğmesine bastığında içerik kalıcı olarak silinir. Ek klasörlerde 24 saat kuralı yoktur. Yalnızca içeriğini tamamen silmek istediğin klasörleri ekle. Klasörün kendisi korunur. Özel temizlik yolları içe aktarılan ayar yedeğinden alınmaz.
+Bellek listesi açık pencereli uygulamaları işlem ağacına göre gruplar. Alt süreçler en yakın pencereli uygulamaya yazılır. Gezgin’den başlatılan bağımsız uygulamalar Gezgin’e eklenmez. İlk beş uygulama çalışma kümesi toplamına göre sıralanır. Ortak bellek nedeniyle değerler Görev Yöneticisi ile birebir eşleşmeyebilir. Kapat, pencerelere normal kapatma isteği yollar.
+Dosyaları yalnızca Raf simgesine sürükleyerek rafa ekle. Çöp simgesi yerel sabit disklerde Windows Geri Dönüşüm Kutusu işlemini başlatır. Windows kalıcı silmeyi önerirse dosyayı korumak için iptal et. Bir belgeyi açık uygulamanın simgesinde beklet, öne gelen pencereye taşı ve orada bırak.
+
+ÇEKİM MODU
+Dock’un boş alanına sağ tıkla ve Çekim modu seç. Aynı menüden kapat. Kavis bildirimleri susturulur, masaüstü simgeleri gizlenir ve ekranın uykuya geçmemesi istenir. Windows 11’de Win + N panelinde Türkçe veya İngilizce Rahatsız Etmeyin anahtarı erişilebiliyorsa geçici olarak açılmaya çalışılır. Çıkış ve çökme durumunda yardımcı işlem Kavis’in değiştirdiği durumu geri yüklemeyi dener. Windows bildirim durumunu çekim öncesinde ve sonrasında kontrol et.
+
+IŞIKLAR VE BİLDİRİMLER
+Işıklar düğmesi müzik efektini açıp kapatır. Ctrl + Alt + K ile veya Dock ayarlarından Işıklar sayfasını aç. İpek, Kutup ışığı, Spektrum, Yörünge, Dalga, Prizma, Kanatlar, Köşeler, Yıldız tozu ve Plak. Dalga ve Kanatlar üst kenardadır. Genişlik Kanatlar içindir.
+Varsayılan ses çıkışından geçici örneklerle bas, orta ve tiz enerji hesaplanır. Orta bant vokal dahil bu aralıktaki tüm sesleri içerir. Mikrofon açılmaz. Ses diske kaydedilmez. Frekans okuma kullanılamazsa çıkış seviyesi denenir. Her iki kaynak da kapalıysa müzik ışığı yanmaz. Işık kapatılınca analiz durur. Sessizliği izlerken efekt açık kalırsa sesin geri döndüğünü algılamak için çıkış izlenir.
+Ayarlar > Bildirimler > İzin iste. Windows izin vermeyebilir. Bu durumda Görünen bildirimleri yansıt seçeneği deneysel ve başlangıçta kapalıdır. Erişilebilirlik arayüzünde görünmeyen bildirimler kaçabilir. Dene düğmesi örnek üretir. Uygulamanın yanındaki renk noktasını ve gösterim seçimini değiştirebilirsin. İkisi seçimi ışık ve baloncuğu birlikte gösterir.
+Baloncuğa basınca Kavis erişilebilir durumdaki özgün kartı açmayı dener. Kart yoksa ilgili uygulamayı, eşleşme bulamazsa Windows bildirim merkezini açmayı dener. Belirli bir konuşmanın açılması Windows’a ve uygulamaya bağlı. Mesaj içeriği ve oturum geçmişi başlangıçta kapalı. Geçmiş en fazla sekiz kayıt tutar, oturum sonlanınca silinir.
+
+DENETİM MERKEZİ
+Wi-Fi simgesi bağlantıyı açıp kapatmayı dener. Yanındaki ok Windows ağ panelini açar. Radyo erişimi yoksa ilgili Windows ayarları açılır. Hoparlöre tıklayarak sessize al. Ses çıkışı altında cihazlar ve uygulama sesleri bulunur. Parlaklık için DDC/CI, uygun sistemde WMI, destek yoksa yazılımsal karartma kullanılır. Ekran alıntısında seçim sırasında Dock gizlenir.
+Studio Light sekmesinde tam ekranda açık kalmayı seçebilirsin. Stüdyo ışığı için sıcaklık, renk, sol-sağ denge ve kalınlık seç. Tam ekran ışığını tıklayarak kapat. Ekran seçimini değiştirdiğinde stüdyo açıkken diğer ışıklar da bu ekranı izler.
+
+ARAMA, MEDYA VE VERİLER
+İlk açılışta seçtiğin kısayolu veya Dock Arama’yı kullan. Kısayol engellenirse Ayarlar > Kısayollar. Windows tuşu isteğe bağlı. Dosya araması izinle etkinleşir. Dosya adları ve yolları yerel dosyalar.db dizininde tutulur. Dosya içerikleri taranmaz. Değişiklikler izlenir, tam tarama 30 dakikada ve uygulama listesi 5 dakikada bir yenilenir. Sistem, gizli ve erişilemeyen bazı klasörler atlanır.
+Medya kontrolleri oynatıcının Windows desteğine bağlı. Zamanlı LRC dosyası açılabilir. Çevrimiçi söz izni verilirse sanatçı ve parça adı lrclib.net hizmetine gönderilir.
+Ayarlar > Genel bölümünde izinleri kaldırabilir, yerel ayar yedeği alabilir veya sıfırlayabilirsin. Sadece kendi güvenilir yedeğini kullan. Yedek notlar ve yollar içerebilir. Hata bildir düğmesi yerel bir taslak açar. Otomatik gönderim yok.
+
+HATA KAYDI VE KALDIRMA
+Beklenmeyen hatalar için %LOCALAPPDATA%\Kavis\hatalar.log içine UTC zamanı, hata türü, sayısal kod ve bulunabilen Kavis sınıfı ile metot adı yazılır. Hata bildir taslağı son 15 kaydı ekler. İstisna metni, çağrı yığını, dosya yolları, notlar ve mesajlar otomatik eklenmez.
+1. İstersen ayarlarını dışa aktar. Ayarlar > Genel bölümünde oturum açınca başlatmayı kapat. Daha önce elle eklediğin başlangıç kısayolu varsa kaldır.
+2. Dock’a sağ tıkla, Windows çubuğunu geri getir seçeneğini kullan, ardından Kavis’ten çık. Çubuk dönmezse paketteki Windows-Cubugunu-Geri-Getir.cmd dosyasını çalıştır.
+3. Çıkardığın uygulama klasörünü kaldır. Verileri de silmek istersen önce yedek al. %LOCALAPPDATA%\Kavis klasörünü kaldırmak notları, raf kayıtlarını, ayarları, dizini ve hata kayıtlarını da siler. Ayrı kaydettiğin yedekleri kendin yönet.
+4. Windows bildirim izni verdiysen Windows gizlilik ayarlarından kaldırabilirsin.
+
+Kaynak kod MIT lisanslıdır. LICENSE.txt içindeki bildirimi koru. GitHub deposundaki Kaynak\build.cmd ile derleyebilir, yazılabilir bir deneme klasöründe Kavis.exe --test ile otomatik kontrolleri çalıştırabilirsin. Test sonuçları ve sınırlar TEST.txt içinde.
