@@ -141,7 +141,26 @@ partial class Kavis {
  interface ShellImage{[PreserveSig]int GetImage(long size,int flags,out IntPtr bitmap);}
  [DllImport("shell32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]static extern int SHCreateItemFromParsingName(string path,IntPtr bind,ref Guid id,[MarshalAs(UnmanagedType.Interface)]out ShellImage image);
  [DllImport("gdi32.dll")]static extern bool DeleteObject(IntPtr h);
+ // Bazı Store uygulamalarının exe dosyasında simge yoktur. Gerçek simge paketten, "ad_yayıncı!uygulama" kimliğiyle okunur.
+ [DllImport("shell32.dll",CharSet=CharSet.Unicode)]static extern int ExtractIconEx(string file,int index,IntPtr large,IntPtr small,int count);
+ static string StoreEntry(string manifest,string exe){
+  try{
+   var apps=System.Xml.Linq.XDocument.Parse(manifest).Descendants().Where(x=>x.Name.LocalName=="Application"&&x.Attribute("Id")!=null).ToList();
+   var hit=apps.FirstOrDefault(x=>x.Attribute("Executable")!=null&&String.Equals(x.Attribute("Executable").Value.Replace('/','\\'),exe,StringComparison.OrdinalIgnoreCase))??apps.FirstOrDefault();
+   return hit==null?null:hit.Attribute("Id").Value;
+  }catch{return null;}
+ }
+ static string StoreId(string path){
+  try{
+   const string home=@"\WindowsApps\";int at=path.IndexOf(home,StringComparison.OrdinalIgnoreCase);if(at<0)return null;
+   int start=at+home.Length,end=path.IndexOf('\\',start);if(end<0)return null;
+   var part=path.Substring(start,end-start).Split('_');if(part.Length!=5||ExtractIconEx(path,-1,IntPtr.Zero,IntPtr.Zero,0)!=0)return null;
+   string id=StoreEntry(System.IO.File.ReadAllText(System.IO.Path.Combine(path.Substring(0,end),"AppxManifest.xml")),path.Substring(end+1));
+   return id==null?null:part[0]+"_"+part[4]+"!"+id;
+  }catch{return null;}
+ }
  static ImageSource Sharp(string path,int px){
+  string store=StoreId(path);if(store!=null){var own=Sharp(store,px);if(own!=null)return own;}
   ShellImage item=null;IntPtr handle=IntPtr.Zero;
   try{
    Guid id=typeof(ShellImage).GUID;

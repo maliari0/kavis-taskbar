@@ -185,14 +185,8 @@ partial class Kavis {
   if(IsIconic(h))ShowWindowAsync(h,9);SetForegroundWindow(h);
  }
  static Dictionary<string,ImageSource> sharpCache=new Dictionary<string,ImageSource>();
- // WhatsApp'ın exe dosyasında simge yoktur. Gerçek simge Store paketinden, "ad_yayıncı!App" kimliğiyle okunur.
- static string StoreId(string path){
-  if(KeyOf(path)!="whatsapp.root")return null;
-  var part=(Path.GetFileName(Path.GetDirectoryName(path))??"").Split('_');
-  return part.Length==5?part[0]+"_"+part[4]+"!App":null;
- }
  static ImageSource IconFor(string path,IntPtr h,int px,bool cache=true){
-  if(cache&&!string.IsNullOrEmpty(path)){ImageSource source;string key=px+"|"+path;if(!sharpCache.TryGetValue(key,out source)){if(sharpCache.Count>=24)sharpCache.Clear();string store=StoreId(path);sharpCache[key]=source=(store==null?null:Sharp(store,px))??Sharp(path,px);}if(source!=null)return source;}
+  if(cache&&!string.IsNullOrEmpty(path)){ImageSource source;string key=px+"|"+path;if(!sharpCache.TryGetValue(key,out source)){if(sharpCache.Count>=24)sharpCache.Clear();sharpCache[key]=source=Sharp(path,px);}if(source!=null)return source;}
   try{
    if(h!=IntPtr.Zero){IntPtr icon;SendMessageTimeout(h,0x7F,new IntPtr(1),IntPtr.Zero,2,35,out icon);
     if(icon!=IntPtr.Zero){var src=Imaging.CreateBitmapSourceFromHIcon(icon,Int32Rect.Empty,BitmapSizeOptions.FromWidthAndHeight(px,px));src.Freeze();return src;}}

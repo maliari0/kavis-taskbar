@@ -23,7 +23,7 @@ partial class Kavis {
   public IntPtr token;
  }
  class Stage {
-  public DockView v;public Window w;public Canvas field;public Image wall;public List<StageCard> cards=new List<StageCard>();public int pick=-1;
+  public DockView v;public Window w;public Canvas field;public Image wall;public Border edge;public List<StageCard> cards=new List<StageCard>();public int pick=-1;
  }
  List<Stage> stages;DispatcherTimer stageTimer;EventHandler stageMotion;IntPtr stageBefore;
  static readonly Dictionary<string,ImageSource> backdrops=new Dictionary<string,ImageSource>();
@@ -94,7 +94,8 @@ partial class Kavis {
   s.field=new Canvas();
   var find=Tap(Row(Symbol("\uE721",15,"#C6D8F5"),T("Aramak için yazmaya başla",13,"#D5DEEE")),()=>StageSearch(""),null,"#33FFFFFF",18,5);
   find.HorizontalAlignment=HorizontalAlignment.Center;find.VerticalAlignment=VerticalAlignment.Top;find.Margin=new Thickness(0,StageTop-52,0,0);find.Width=260;
-  var all=new Grid();all.Children.Add(s.wall);all.Children.Add(new Border{Background=B("#7A090B12")});all.Children.Add(s.field);all.Children.Add(find);w.Content=all;
+  var all=new Grid();all.Children.Add(s.wall);all.Children.Add(new Border{Background=B("#7A090B12")});all.Children.Add(s.field);all.Children.Add(find);
+  s.edge=new Border{BorderBrush=B(accent),BorderThickness=new Thickness(4),Background=B("#1486F2C7"),IsHitTestVisible=false,Visibility=Visibility.Collapsed};all.Children.Add(s.edge);w.Content=all;
   w.SourceInitialized+=delegate{
    var h=new WindowInteropHelper(w).Handle;int hide=1;if(!testing)DwmSetWindowAttribute(h,13,ref hide,4);
    // Ekran, dock'un hemen altında kalır. Tıklanınca da dock'un üstüne çıkmaz.
@@ -111,7 +112,7 @@ partial class Kavis {
   w.MouseLeftButtonUp+=delegate{CloseStages(true);};
   w.PreviewKeyDown+=(o,e)=>{if(StageKey(s,e.Key))e.Handled=true;};
   w.TextInput+=(o,e)=>{if(e.Text.Length>0&&e.Text.All(c=>!Char.IsControl(c)&&!Char.IsWhiteSpace(c))){e.Handled=true;Safe(()=>StageSearch(e.Text));}};
-  w.Deactivated+=delegate{if(!testing)Dispatcher.BeginInvoke(new Action(()=>{if(StageOpen&&!stages.Any(x=>x.w.IsActive))CloseStages(false);}));};
+  w.Deactivated+=delegate{if(!testing)Dispatcher.BeginInvoke(new Action(()=>{if(!StageOpen||stages.Any(x=>x.w.IsActive))return;if(DateTime.UtcNow<stageHold)s.w.Activate();else CloseStages(false);}));};
   return s;
  }
  const double StageTop=108;
@@ -160,7 +161,10 @@ partial class Kavis {
   System.Windows.Automation.AutomationProperties.SetName(c.face,c.win.title);
   Canvas.SetLeft(c.face,c.home.X);Canvas.SetTop(c.face,c.home.Y);
   c.face.MouseEnter+=delegate{PickCard(s,index);};
-  c.face.MouseLeftButtonUp+=(o,e)=>{e.Handled=true;Safe(()=>OpenCard(c));};
+  c.face.MouseLeftButtonDown+=(o,e)=>{if(CarryGrip(close,e.OriginalSource as DependencyObject)){e.Handled=true;CarryReady(s,c);}};
+  c.face.MouseMove+=delegate{CarryMove(c);};
+  c.face.LostMouseCapture+=delegate{if(carried==c)CarryEnd();};
+  c.face.MouseLeftButtonUp+=(o,e)=>{e.Handled=true;if(!CarryDrop(c))Safe(()=>OpenCard(c));};
   c.face.MouseDown+=(o,e)=>{if(e.ChangedButton==MouseButton.Middle){e.Handled=true;Safe(()=>CloseCard(c));}};
   MarkCard(c,false);s.field.Children.Add(c.face);
  }
@@ -183,7 +187,7 @@ partial class Kavis {
   return best;
  }
  bool StageKey(Stage s,Key key){
-  if(key==Key.Escape){CloseStages(true);return true;}
+  if(key==Key.Escape){if(carrying){CarryEnd();return true;}CloseStages(true);return true;}
   if(key==Key.Enter){if(s.pick>=0)Safe(()=>OpenCard(s.cards[s.pick]));return true;}
   if(key==Key.Delete){if(s.pick>=0)Safe(()=>CloseCard(s.cards[s.pick]));return true;}
   if(key==Key.Tab){if(s.cards.Count>0)PickCard(s,(s.pick+((Keyboard.Modifiers&ModifierKeys.Shift)!=0?Math.Max(0,s.cards.Count-1):1)+s.cards.Count)%s.cards.Count);return true;}
@@ -207,7 +211,7 @@ partial class Kavis {
   Search();if(text!=""){query.Text=text;query.CaretIndex=text.Length;}
  }
  void SyncStages(){
-  if(!StageOpen||testing)return;
+  if(!StageOpen||testing||carried!=null)return;
   var all=Scan();
   foreach(var s in stages){
    var now=StageWindows(s.v,all);
@@ -261,7 +265,7 @@ partial class Kavis {
  static void Detach(Stage s){foreach(var c in s.cards)if(c.token!=IntPtr.Zero){DwmUnregisterThumbnail(c.token);c.token=IntPtr.Zero;}}
  void CloseStages(bool back){
   if(!StageOpen)return;
-  StopMotion();var old=stages;stages=null;if(stageTimer!=null)stageTimer.Stop();stageTimer=null;
+  CarryEnd();StopMotion();var old=stages;stages=null;if(stageTimer!=null)stageTimer.Stop();stageTimer=null;
   if(back&&!testing&&stageBefore!=IntPtr.Zero&&IsWindow(stageBefore)&&!IsIconic(stageBefore))SetForegroundWindow(stageBefore);
   foreach(var s in old){Detach(s);s.w.Close();}
  }
@@ -308,7 +312,10 @@ partial class Kavis {
  void WinKeyPressed(){if(d.winTasks)Overview();else AppMenu();}
 
  void StageChecks(){
-  Check(StoreId(@"C:\Program Files\WindowsApps\5319275A.WhatsAppDesktop_2.2649.103.0_x64__cv1g1gvanyjgm\WhatsApp.Root.exe")=="5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"&&StoreId(@"C:\WhatsApp.Root.exe")==null&&StoreId(Explorer)==null,"WhatsApp icon comes from its package");
+  CarryChecks();
+  string xml="<Package xmlns='x'><Applications><Application Id='Main' Executable='a/One.exe'/><Application Id='Other' Executable='Two.exe'/></Applications></Package>";
+  Check(StoreEntry(xml,@"a\one.exe")=="Main"&&StoreEntry(xml,"Two.exe")=="Other"&&StoreEntry(xml,"Three.exe")=="Main"&&StoreEntry("<bozuk","a")==null,"store application is found in its package");
+  Check(StoreId(@"C:\WhatsApp.Root.exe")==null&&StoreId(@"C:\Program Files\WindowsApps\eksik")==null&&StoreId(Explorer)==null&&StoreId("Paket_x!App")==null,"other programs keep their own icon");
   foreach(var area in new[]{new Size(1780,850),new Size(1340,680)})foreach(int n in new[]{1,2,5,12,40}){
    var sizes=Enumerable.Range(0,n).Select(i=>i%4==3?new Size(500,900):new Size(1920,1000)).ToList();var spots=Arrange(sizes,area.Width,area.Height);
    bool inside=spots.All(r=>r.X>=-1&&r.Y>=-1&&r.Right<=area.Width+1&&r.Bottom<=area.Height+1),apart=true;
@@ -325,7 +332,7 @@ partial class Kavis {
   wins=new List<Win>{new Win{h=mainHandle,title="Bir",path="",key="bir"},new Win{h=mainHandle,title="İki",path="",key="iki"},new Win{h=mainHandle,title="Üç",path="",key="uc"}};
   WinKeyPressed();Check(StageOpen&&stages[0].cards.Count==3&&stages[0].w.IsVisible,"open windows screen shows every window");
   var s=stages[0];Check(s.cards.All(c=>c.home.Bottom<=s.v.dock.Top-s.v.area.Top+1),"window cards stay above the dock");
-  StageKey(s,Key.Right);Check(s.pick==0,"first arrow selects");StageKey(s,Key.Tab);Check(s.pick==1,"tab moves selection");
+  PickCard(s,-1);StageKey(s,Key.Right);Check(s.pick==0,"first arrow selects");StageKey(s,Key.Tab);Check(s.pick==1,"tab moves selection");
   WinKeyPressed();Check(!StageOpen,"second press closes the screen");
   Overview();StageKey(stages[0],Key.Escape);Check(!StageOpen,"escape closes the screen");
   Overview();stages[0].pick=0;StageKey(stages[0],Key.Enter);Check(!StageOpen,"enter opens the window and closes the screen");

@@ -59,7 +59,7 @@ partial class Kavis {
  }
  void StartPulse(){
   if(testing)return;
-  pulse=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(440)};pulse.Tick+=delegate{if(!closing)PollDock();};pulse.Start();var reveal=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(90)};reveal.Tick+=delegate{if(!closing&&Views.Any(v=>v.collapsed))RevealDock();};reveal.Start();
+  pulse=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(440)};pulse.Tick+=delegate{if(!closing)PollDock();};pulse.Start();var reveal=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(90)};reveal.Tick+=delegate{if(!closing)WatchCorner();if(!closing&&Views.Any(v=>v.collapsed))RevealDock();};reveal.Start();
  }
  static void Snap(FrameworkElement content,string path){content.UpdateLayout();}
  static void Check(bool pass,string what){

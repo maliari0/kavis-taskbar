@@ -37,6 +37,7 @@ public class Data {
  public List<int> tools=new List<int>{0,1,2,3};
  public int lightStyle=0,brightness=85,sensitivity=90,lightScale=100;
  public bool sparkles=true;
+ public int corner=0;
  public bool strict=true,winMenu=false,winTasks=false,allDisks=false,hideNotch=false,onlineLrc=false,autoSource=true;
  public bool waveColor=true,volHud=true,btHud=false,showClock=true;
  public int mode=5;

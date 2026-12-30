@@ -14,7 +14,7 @@ partial class Kavis {
  StackPanel matchesPane;
  static readonly string[] prefTerms={
   "Renkler|Kanatlar genişliği|Tepki|Kıvılcımlar|Bildirim baloncukları|Ekranın üstünde göster|Müzik ışıkları|Parlaklık|Çizgi kalınlığı|Yumuşaklık|Duman yoğunluğu|Hareket yumuşatma|Kenarlar|Dalga boyutu|Akıcılık|Gelişmiş",
-  "Dock’u düzenle|Windows görev çubuğu|Dock|Windows çubuğunun yerini al|Alt kenarda da gizle|Windows tuşuyla uygulamaları aç|Uygulamalar paneli|Windows ayarı|Dock için alan ayır|Dock’u otomatik gizle|Yerleşim|Saydam yüzey|Pencere önizlemeleri|Büyütme|Kısayollar|Pil veya şebeke|İndirilenler|Sabit uygulamalar|Varsayılan simgeler|Dock düzeni|Dock ölçeği|Bütün ekranlarda göster|Her ekranda kendi pencereleri|Alt boşluk|Pencere aralığı|Simge boyutu|Simge aralığı|Köşe yarıçapı|Yüzey ve ışık|Stil|Gezen neon|Albüm parlaması|Fareyi takip eden ışık|Dock hizası|Bölüm sırası|Dock araçları|Saydamlık|Cam|Klasik|Düzenle|Hizalama",
+  "Dock’u düzenle|Windows görev çubuğu|Dock|Windows çubuğunun yerini al|Alt kenarda da gizle|Windows tuşu|Açık pencereler ekranı|Ekran köşesi|Uygulamalar paneli|Windows ayarı|Dock için alan ayır|Dock’u otomatik gizle|Yerleşim|Saydam yüzey|Pencere önizlemeleri|Büyütme|Kısayollar|Pil veya şebeke|İndirilenler|Sabit uygulamalar|Varsayılan simgeler|Dock düzeni|Dock ölçeği|Bütün ekranlarda göster|Her ekranda kendi pencereleri|Alt boşluk|Pencere aralığı|Simge boyutu|Simge aralığı|Köşe yarıçapı|Yüzey ve ışık|Stil|Gezen neon|Albüm parlaması|Fareyi takip eden ışık|Dock hizası|Bölüm sırası|Dock araçları|Saydamlık|Cam|Klasik|Düzenle|Hizalama",
   "Oynatıcı|Kaynak ve zaman çizgisi|Albüm renkleri|Medya denetimi|Doğrudan medya kontrolü|Albüm kapağı|Oynatma animasyonları|Dock’ta oynatıcı|Zamanlı şarkı sözleri|LRCLIB ile ara|LRC klasörü|Masaüstünde sözler|Uygulama sesleri|Çıkış cihazı|Ekran parlaklığı|Wi-Fi|Bluetooth|Ekran alıntısı",
   "Arama paneli|Son açılan uygulamalar|Kavis Arama|Dosya dizini|Uygulamalar|Dock’a yakın aç|Açık pencereler|Kaynaklar|Dosya ve klasörler|Tüm sabit diskler|Son kullanılanlar|Ek klasör|Dosya araması",
   "Bildirim kaynağı|Windows bildirim izni|Görünen bildirimleri yansıt|Üst baloncuk|Bluetooth uyarısı|Mesaj içeriği|Oturum geçmişi|Sessiz mod|Görünme süresi|Örnek bildirim|Windows bildirimleri|Bildirim ışığı|Varsayılan|WhatsApp|Discord|Instagram",
@@ -200,6 +200,7 @@ partial class Kavis {
      CheckRow("Alt kenarda da gizle","Dock olan ekranlarda çubuğu gizler. Kapalıyken Windows otomatik gizlemeyi kullanır.",d.strict,()=>{d.strict=!d.strict;trayFault=false;},true),
      SelectRow("Windows tuşu",WinText,WinChoice,new[]{0,1,2},new[]{"Başlat menüsü","Uygulamalar","Açık pencereler"},x=>WinChoice=x,true),
      Setting("Açık pencereler ekranı","Dock’a sağ tıklayarak da açılır.",Choice("Göster",true,()=>{prefs.Hide();Overview();})),
+     SelectRow("Ekran köşesi","Fareyi köşeye götürünce açık pencereleri gösterir. İki ekranın birleştiği köşede çalışmaz.",Math.Max(0,Math.Min(2,d.corner)),new[]{0,1,2},new[]{"Kapalı","Sol üst","Sağ üst"},x=>d.corner=x),
      Setting("Uygulamalar paneli","Dokuz nokta ile de açılır.",Choice("Göster",true,()=>{prefs.Hide();AppMenu();})),
      Setting("Windows ayarı",taskStatus,Choice("Aç",false,()=>Run("ms-settings:taskbar"))),
      CheckRow("Dock için alan ayır","Büyütülmüş pencerelerin alt sınırını ayarlar.",d.reserve,()=>d.reserve=!d.reserve,true),
