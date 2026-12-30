@@ -23,7 +23,7 @@ partial class Kavis {
   public IntPtr token;
  }
  class Stage {
-  public DockView v;public Window w;public Canvas field;public Image wall;public Border edge;public List<StageCard> cards=new List<StageCard>();public int pick=-1;
+  public DockView v;public Window w;public Canvas field;public Image wall;public Border edge,find;public List<StageCard> cards=new List<StageCard>();public int pick=-1;
  }
  List<Stage> stages;DispatcherTimer stageTimer;EventHandler stageMotion;IntPtr stageBefore;
  static readonly Dictionary<string,ImageSource> backdrops=new Dictionary<string,ImageSource>();
@@ -92,7 +92,7 @@ partial class Kavis {
   ImageSource back;backdrops.TryGetValue(v.device,out back);
   s.wall=new Image{Source=back,Stretch=Stretch.Fill};RenderOptions.SetBitmapScalingMode(s.wall,BitmapScalingMode.HighQuality);
   s.field=new Canvas();
-  var find=Tap(Row(Symbol("\uE721",15,"#C6D8F5"),T("Aramak için yazmaya başla",13,"#D5DEEE")),()=>StageSearch(""),null,"#33FFFFFF",18,5);
+  var find=s.find=Tap(Row(Symbol("\uE721",15,"#C6D8F5"),T("Aramak için yazmaya başla",13,"#D5DEEE")),()=>StageSearch(""),null,"#33FFFFFF",18,5);
   find.HorizontalAlignment=HorizontalAlignment.Center;find.VerticalAlignment=VerticalAlignment.Top;find.Margin=new Thickness(0,StageTop-52,0,0);find.Width=260;
   var all=new Grid();all.Children.Add(s.wall);all.Children.Add(new Border{Background=B("#7A090B12")});all.Children.Add(s.field);all.Children.Add(find);
   s.edge=new Border{BorderBrush=B(accent),BorderThickness=new Thickness(4),Background=B("#1486F2C7"),IsHitTestVisible=false,Visibility=Visibility.Collapsed};all.Children.Add(s.edge);w.Content=all;
@@ -109,10 +109,10 @@ partial class Kavis {
   };
   // İlk kare hazır olmadan pencere görünmez, böylece açılışta boş bir ekran yanıp sönmez.
   w.ContentRendered+=delegate{int show=0;if(!testing)DwmSetWindowAttribute(new WindowInteropHelper(w).Handle,13,ref show,4);};
-  w.MouseLeftButtonUp+=delegate{CloseStages(true);};
+  w.MouseLeftButtonUp+=delegate{if(DateTime.UtcNow>=stageCalm)CloseStages(true);};
   w.PreviewKeyDown+=(o,e)=>{if(StageKey(s,e.Key))e.Handled=true;};
   w.TextInput+=(o,e)=>{if(e.Text.Length>0&&e.Text.All(c=>!Char.IsControl(c)&&!Char.IsWhiteSpace(c))){e.Handled=true;Safe(()=>StageSearch(e.Text));}};
-  w.Deactivated+=delegate{if(!testing)Dispatcher.BeginInvoke(new Action(()=>{if(!StageOpen||stages.Any(x=>x.w.IsActive))return;if(DateTime.UtcNow<stageHold)s.w.Activate();else CloseStages(false);}));};
+  w.Deactivated+=delegate{if(!testing)Dispatcher.BeginInvoke(new Action(()=>{if(!StageOpen||stageFinding||stages.Any(x=>x.w.IsActive))return;if(DateTime.UtcNow<stageHold)s.w.Activate();else CloseStages(false);}));};
   return s;
  }
  const double StageTop=108;
@@ -206,9 +206,27 @@ partial class Kavis {
   wait.Tick+=delegate{wait.Stop();if(StageOpen&&stages.Any(s=>s.cards.Contains(c))&&IsWindow(c.win.h)&&IsWindowVisible(c.win.h))OpenCard(c);};wait.Start();
  }
  void StageSearch(string text){
-  if(!StageOpen)return;CloseStages(false);
+  if(!StageOpen)return;
   if(finder!=null&&finder.IsVisible)finder.Hide();
-  Search();if(text!=""){query.Text=text;query.CaretIndex=text.Length;}
+  StopMotion();stageFinding=true;Search();
+  if(finder==null||!finder.IsVisible){stageFinding=false;ShadeStages();return;}
+  finder.Top=area.Top+StageTop-62;ShadeStages();
+  if(text!=""){query.Text=text;query.CaretIndex=text.Length;}
+ }
+ // Arama, açık pencerelerin üstünde çalışır. Kapanınca kartlara dönülür, başka yere geçilince ekran da kapanır.
+ bool stageFinding,finderLost;DateTime stageCalm;
+ void ShadeStages(){
+  if(!StageOpen)return;
+  foreach(var s in stages){s.field.Opacity=stageFinding?.3:1;s.find.Visibility=stageFinding?Visibility.Hidden:Visibility.Visible;}
+  if(!testing)PlaceThumbs(1);
+ }
+ void StageReturn(){
+  bool lost=finderLost;finderLost=false;if(!stageFinding)return;
+  stageFinding=false;stageCalm=DateTime.UtcNow.AddMilliseconds(400);ShadeStages();if(testing)return;
+  Dispatcher.BeginInvoke(new Action(()=>{
+   if(!StageOpen||stageFinding||stages.Any(s=>s.w.IsActive))return;
+   if(lost)CloseStages(false);else{var s=stages.FirstOrDefault(x=>x.v==view)??stages[0];s.w.Activate();s.w.Focus();}
+  }));
  }
  void SyncStages(){
   if(!StageOpen||testing||carried!=null)return;
@@ -241,7 +259,7 @@ partial class Kavis {
  }
  void PlaceThumbs(double p){
   foreach(var s in stages)foreach(var c in s.cards)if(c.token!=IntPtr.Zero){
-   var info=new ThumbInfo{flags=1|4|8|(c.cropped?2:0),visible=1,opacity=255,src=c.crop,dest=c.moves?Between(c.from,c.to,p):c.to};
+   var info=new ThumbInfo{flags=1|4|8|(c.cropped?2:0),visible=1,opacity=(byte)(stageFinding?70:255),src=c.crop,dest=c.moves?Between(c.from,c.to,p):c.to};
    DwmUpdateThumbnailProperties(c.token,ref info);
   }
  }
@@ -260,12 +278,13 @@ partial class Kavis {
  }
  void StopMotion(){
   if(stageMotion!=null)CompositionTarget.Rendering-=stageMotion;stageMotion=null;
-  if(StageOpen)foreach(var s in stages)s.field.Opacity=1;
+  if(StageOpen)foreach(var s in stages)s.field.Opacity=stageFinding?.3:1;
  }
  static void Detach(Stage s){foreach(var c in s.cards)if(c.token!=IntPtr.Zero){DwmUnregisterThumbnail(c.token);c.token=IntPtr.Zero;}}
  void CloseStages(bool back){
   if(!StageOpen)return;
-  CarryEnd();StopMotion();var old=stages;stages=null;if(stageTimer!=null)stageTimer.Stop();stageTimer=null;
+  CarryEnd();StopMotion();var old=stages;stages=null;
+  if(stageFinding){stageFinding=false;if(finder!=null&&finder.IsVisible)finder.Hide();}if(stageTimer!=null)stageTimer.Stop();stageTimer=null;
   if(back&&!testing&&stageBefore!=IntPtr.Zero&&IsWindow(stageBefore)&&!IsIconic(stageBefore))SetForegroundWindow(stageBefore);
   foreach(var s in old){Detach(s);s.w.Close();}
  }
@@ -336,7 +355,10 @@ partial class Kavis {
   WinKeyPressed();Check(!StageOpen,"second press closes the screen");
   Overview();StageKey(stages[0],Key.Escape);Check(!StageOpen,"escape closes the screen");
   Overview();stages[0].pick=0;StageKey(stages[0],Key.Enter);Check(!StageOpen,"enter opens the window and closes the screen");
-  Overview();StageSearch("k");Check(!StageOpen&&finder.IsVisible&&query.Text=="k"&&query.CaretIndex==1,"typing continues in search");finder.Hide();
+  Overview();StageSearch("k");Check(StageOpen&&stageFinding&&finder.IsVisible&&query.Text=="k"&&query.CaretIndex==1,"typing searches above the open windows");
+  finder.Hide();Check(StageOpen&&!stageFinding&&stages[0].field.Opacity==1,"leaving search returns to the open windows");
+  StageSearch("k");query.Text="";Check(StageOpen&&!finder.IsVisible,"clearing the text returns to the open windows");
+  StageSearch("k");WinKeyPressed();Check(!StageOpen&&!finder.IsVisible,"Windows key closes search and open windows together");
   Overview();Dock();Check(!StageOpen,"rebuilding docks closes the screen");
   wins=new List<Win>();Overview();Check(StageOpen&&stages[0].field.Children.Count==1,"empty screen has a message");CloseStages(false);
   using(var img=new G.Bitmap(200,100)){var b=Blurred(img,new G.Rectangle(0,0,100,100)) as BitmapSource;Check(b!=null&&b.PixelWidth==480&&b.IsFrozen,"blurred backdrop");}

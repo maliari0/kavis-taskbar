@@ -185,7 +185,7 @@ partial class Kavis {
    var icon=Symbol("\uE721",22,"#97C6FF");icon.HorizontalAlignment=HorizontalAlignment.Left;top.Children.Add(icon);
    var placeholder=T("Uygulama, pencere, dosya veya komut ara",18,"#9397A9");placeholder.Margin=new Thickness(40,0,0,0);top.Children.Add(placeholder);
    query=new TextBox{FontSize=18,Foreground=Brushes.White,CaretBrush=B(accent),Background=Brushes.Transparent,BorderThickness=new Thickness(0),VerticalContentAlignment=VerticalAlignment.Center,Padding=new Thickness(0),Height=42,Margin=new Thickness(40,0,74,0)};
-   query.TextChanged+=delegate{placeholder.Visibility=query.Text==""?Visibility.Visible:Visibility.Hidden;maxResults=28;FetchFiles();FindNow();};top.Children.Add(query);
+   query.TextChanged+=delegate{placeholder.Visibility=query.Text==""?Visibility.Visible:Visibility.Hidden;if(query.Text==""&&stageFinding&&w.IsVisible){w.Hide();return;}maxResults=28;FetchFiles();FindNow();};top.Children.Add(query);
    var esc=Tap(T("Esc",12,muted),w.Hide,"Kapat","#20FFFFFF",8,4);esc.HorizontalAlignment=HorizontalAlignment.Right;top.Children.Add(esc);
    filters=Row();filters.HorizontalAlignment=HorizontalAlignment.Left;
    found=new StackPanel();resultScroll=new ScrollViewer{Content=found,Height=Math.Min(368,Math.Max(150,area.Height-310)),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
@@ -196,7 +196,8 @@ partial class Kavis {
    var content=Col(top,filters,new Border{Height=1,Margin=new Thickness(5,7,5,6),Background=B("#20FFFFFF")},resultScroll,bottom);content.Width=Math.Min(674,area.Width-62);
    var frame=Glass(content,24,14,"#FA252635","#FC101117");frame.Background=Fade("#FC262A38","#FC111219",68);w.Content=frame;
    ManagePanel(w);w.Closing+=(o,e)=>{if(!closing&&w!=releasing){e.Cancel=true;w.Hide();}};
-   w.Deactivated+=delegate{if(!quickOpen&&!testing&&!closing&&w.IsVisible){LostPanel("finder");w.Hide();}};
+   w.Deactivated+=delegate{if(!quickOpen&&!testing&&!closing&&w.IsVisible){LostPanel("finder");finderLost=true;w.Hide();}};
+   w.IsVisibleChanged+=delegate{if(!w.IsVisible)StageReturn();};
    w.PreviewKeyDown+=(o,e)=>{
     if(e.Key==Key.Escape)w.Hide();
     else if(e.Key==Key.P&&Keyboard.Modifiers==ModifierKeys.Control)TogglePin();
@@ -217,7 +218,7 @@ partial class Kavis {
   finder.Activate();query.Focus();Keyboard.Focus(query);
   if(!testing){finder.BeginAnimation(OpacityProperty,new DoubleAnimation(.3,1,TimeSpan.FromMilliseconds(130)));Dispatcher.BeginInvoke(new Action(()=>{if(finder!=null&&finder.IsVisible)Keyboard.Focus(query);}),DispatcherPriority.Input);}
  }
- void ExecuteHit(int i){if(i<0||i>=results.Count)return;var h=results[i];finder.Hide();if(h.kind==1)OpenApp(h);else Safe(h.act);}
+ void ExecuteHit(int i){if(i<0||i>=results.Count)return;var h=results[i];CloseStages(false);finder.Hide();if(h.kind==1)OpenApp(h);else Safe(h.act);}
  bool CanPin(Hit h){return h.detail=="Sabitlenen"||((h.kind==1||h.kind==3)&&!String.IsNullOrEmpty(h.path)&&Path.IsPathRooted(h.path)&&(h.path.EndsWith(".lnk",StringComparison.OrdinalIgnoreCase)||h.path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)));}
  void TogglePin(){
   if(selectedHit<0||selectedHit>=results.Count)return;
@@ -283,7 +284,7 @@ partial class Kavis {
    var detail=T(h.kind==2&&h.detail!="Dosya rafı"?(Directory.Exists(h.path)?"Klasör":"Dosya"):h.detail,12,muted);detail.Width=145;detail.TextAlignment=TextAlignment.Right;detail.HorizontalAlignment=HorizontalAlignment.Right;g.Children.Add(detail);
    var line=Tap(g,()=>ExecuteHit(i),String.IsNullOrEmpty(h.path)?h.title:h.path,"#01FFFFFF",12,1);
    if((h.kind==2||h.kind==5||h.kind==1)&&!String.IsNullOrEmpty(h.path))line.MouseRightButtonUp+=(o,evt)=>{
-    evt.Handled=true;Quick(line,add=>{add("Aç",()=>{finder.Hide();if(h.kind==1)OpenApp(h);else h.act();});
+    evt.Handled=true;Quick(line,add=>{add("Aç",()=>{CloseStages(false);finder.Hide();if(h.kind==1)OpenApp(h);else h.act();});
      if(h.kind==1)AppActions(add,h.path);else{add("Dosya konumu",()=>LocationOf(h.path));add("Yolu kopyala",()=>Clipboard.SetText(h.path));add("Rafa ekle",()=>PutOnShelf(new[]{h.path}));}
     });};
    line.MouseMove+=delegate{if(selectedHit!=i&&Mouse.LeftButton==MouseButtonState.Released)SelectHit(i,false);};hitRows.Add(line);found.Children.Add(line);

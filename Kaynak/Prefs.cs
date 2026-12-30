@@ -97,7 +97,7 @@ partial class Kavis {
   AimAtCursor();
   if(editing)FinishEdit();
   if(dockPress&&prefs!=null&&prefs.IsVisible&&section==n){prefs.Hide();return;}
-  if(open)Fold();ClosePreview();if(board!=null&&board.IsVisible)board.Hide();if(finder!=null&&finder.IsVisible)finder.Hide();
+  CloseStages(false);if(open)Fold();ClosePreview();if(board!=null&&board.IsVisible)board.Hide();if(finder!=null&&finder.IsVisible)finder.Hide();
   section=n;binding=false;
   if(prefs==null){
    var w=new Window();prefs=w;StyleWindow(w);w.Title="Kavis Ayarları";w.ShowInTaskbar=true;w.Topmost=false;
