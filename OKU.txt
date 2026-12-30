@@ -1,7 +1,10 @@
 ﻿KAVİS 1.4.3    •    Windows x64    •    .NET Framework 4.8
 
+SİSTEM VE UYUMLULUK
+Kavis, C# ile yazılmış bir Windows masaüstü uygulamasıdır. Arayüzü WPF ile geliştirildi ve uygulama .NET Framework 4.8 üzerinde çalışır.
+Kavis’in geliştiricisi uygulamayı Windows 11’de test etti. Windows 10 22H2 ile uyumluluk hedefleniyor. Windows 10’da henüz test yapılmadı. Test kapsamı TEST.txt dosyasında.
+
 1.4.3 • REVOLVER
-Windows x64 için çapraz derlendi. Bu derlemenin Windows masaüstündeki çalışması henüz doğrulanmadı. Sınama kapsamı TEST.txt dosyasında.
 
 Ayarlar → Revolver → Halka ve makrolar bölümünden bir yuva seç. Uygulama türünde Listeden seç düğmesine bas. Ad ve konumu kontrol et. Satıra tıklayıp Seç düğmesini kullanabilir veya çift tıklayabilirsin. Klavyede yön tuşlarıyla bir satır seçip Enter tuşuna bas. Esc değişiklik yapmadan kapatır. Arama metni değişince önceki seçim temizlenir. Listede olmayan bir uygulama için Gözat düğmesiyle dosyasını seçebilirsin.
 
