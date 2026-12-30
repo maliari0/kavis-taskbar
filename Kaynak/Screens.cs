@@ -40,7 +40,8 @@ partial class Kavis {
   public IntPtr fullWin,sideTray;
   public bool sideGone;
   public int sideTries;
-  public DateTime sideAt;
+  public DateTime sideAt,spaceAt;
+  public int spaceTries;
  }
  readonly DockView mainView=new DockView{main=true};
  readonly List<DockView> sideViews=new List<DockView>();
@@ -103,7 +104,10 @@ partial class Kavis {
   foreach(var item in Views.Where(v=>!v.main)){
    var v=item;string id=v.monitor;ScreenLook look;d.screens.TryGetValue(id,out look);
    Heading((sideViews.IndexOf(v)+2)+". ekran • "+v.bounds.Width+" × "+v.bounds.Height);
-   var rows=new List<UIElement>{CheckRow("Bu ekrana özel düzen","Kapalıyken ana ekranla aynı görünür.",look!=null,()=>{if(look!=null)d.screens.Remove(id);else d.screens[id]=new ScreenLook{scale=d.dockScale};},true)};
+   bool off=DockOff(v);
+   var shown=CheckRow("Bu ekranda Dock",UseTrayHide?"Kapatınca bu ekranda Windows çubuğu da gizli kalır.":"Windows çubuğunun da gizlenmesi için “Alt kenarda da gizle” açık olmalı.",!off,()=>{if(off)d.noDock.Remove(id);else (d.noDock??(d.noDock=new List<string>())).Add(id);},true);
+   if(off){Card(shown);continue;}
+   var rows=new List<UIElement>{shown,CheckRow("Bu ekrana özel düzen","Kapalıyken ana ekranla aynı görünür.",look!=null,()=>{if(look!=null)d.screens.Remove(id);else d.screens[id]=new ScreenLook{scale=d.dockScale};},true)};
    if(look!=null){
     foreach(int part in d.order){int k=part;bool on=look.parts.Contains(k);rows.Add(CheckRow(parts[k],"",on,()=>{if(on)look.parts.Remove(k);else look.parts.Add(k);},true));}
     rows.Add(FineSlider("Bu ekranda ölçek (%)",look.scale,50,130,x=>{look.scale=x;BuildDock();}));
@@ -165,6 +169,8 @@ partial class Kavis {
    Measure(v,s);
   }
  }
+ // Dock'u kapatılan ekran: Dock da Windows çubuğu da görünmez, paneller ve açık pencereler ekranı çalışır.
+ bool DockOff(DockView v){return !v.main&&d.noDock!=null&&d.noDock.Contains(v.monitor);}
  F.Screen ScreenOf(DockView v){
   return v.main?F.Screen.PrimaryScreen:F.Screen.AllScreens.FirstOrDefault(s=>s.DeviceName==v.device);
  }
@@ -196,11 +202,28 @@ partial class Kavis {
   EnumWindows((h,x)=>{if(ClassOf(h)=="Shell_SecondaryTrayWnd")found.Add(h);return true;},IntPtr.Zero);
   return found;
  }
+ // Windows, gizli çubuğun yerini boş tutar. Dock'u kapalı ekranda bu yer pencerelere verilir, çubuk dönünce geri alınır.
+ [StructLayout(LayoutKind.Sequential)]struct MonitorArea{public int size;public R all,work;public int flags;}
+ [DllImport("user32.dll")]static extern IntPtr MonitorFromWindow(IntPtr h,int flag);
+ [DllImport("user32.dll")]static extern bool GetMonitorInfo(IntPtr m,ref MonitorArea a);
+ [DllImport("user32.dll",EntryPoint="SystemParametersInfoW")]static extern bool SetWorkArea(int action,int zero,ref R r,int flags);
+ static bool AreaOf(IntPtr tray,out MonitorArea a){a=new MonitorArea();a.size=Marshal.SizeOf(typeof(MonitorArea));return GetMonitorInfo(MonitorFromWindow(tray,2),ref a);}
+ static bool SameArea(R a,R b){return a.l==b.l&&a.t==b.t&&a.r==b.r&&a.b==b.b;}
+ static void TakeSpace(DockView v,IntPtr tray){
+  MonitorArea a;if(!AreaOf(tray,out a)||SameArea(a.all,a.work))return;
+  if((DateTime.UtcNow-v.spaceAt).TotalSeconds>10)v.spaceTries=0;
+  if(++v.spaceTries>4)return;
+  v.spaceAt=DateTime.UtcNow;SetWorkArea(0x2F,0,ref a.all,0);
+ }
+ static void GiveSpace(IntPtr tray){
+  MonitorArea a;R r;if(!AreaOf(tray,out a)||!SameArea(a.all,a.work)||!GetWindowRect(tray,out r)||r.t<=a.all.t+(a.all.b-a.all.t)/2||r.t>=a.all.b-4)return;
+  a.work.b=r.t;SetWorkArea(0x2F,0,ref a.work,2);
+ }
  static void RestoreSides(int owner=0){
   try{
    if(!File.Exists(SideFile))return;
    int id=int.Parse(File.ReadAllText(SideFile));if(owner!=0&&owner!=id)return;
-   foreach(var h in SideTrays())if(!IsWindowVisible(h))ShowWindowAsync(h,4);
+   foreach(var h in SideTrays()){GiveSpace(h);if(!IsWindowVisible(h))ShowWindowAsync(h,4);}
    File.Delete(SideFile);
   }catch{}
  }
@@ -217,7 +240,7 @@ partial class Kavis {
   foreach(var h in SideTrays()){
    R r;if(!GetWindowRect(h,out r))continue;
    var middle=new System.Drawing.Point((r.l+r.r)/2,(r.t+r.b)/2);
-   var v=sideViews.Find(x=>x.dock!=null&&x.bounds.Contains(middle));if(v==null)continue;
+   var v=sideViews.Find(x=>(x.dock!=null||DockOff(x))&&x.bounds.Contains(middle));if(v==null)continue;
    bool gone=v.sideGone;
    if(IsWindowVisible(h)){
     if((DateTime.UtcNow-v.sideAt).TotalSeconds>10)v.sideTries=0;
@@ -230,6 +253,7 @@ partial class Kavis {
     }else gone=false;
    }else if(v.sideTray==h)gone=true;
    if(gone!=v.sideGone){v.sideGone=gone;moved=true;}
+   if(gone&&DockOff(v))TakeSpace(v,h);
   }
   if(moved){PlaceBar();PositionDock();}
  }
@@ -295,6 +319,9 @@ partial class Kavis {
    Check(F.Screen.AllScreens.Select(s=>MonitorId(s.DeviceName)).Distinct().Count()==F.Screen.AllScreens.Length,"every monitor has its own identity");
    WallChecks(side);
    side.full=true;Within(side,PositionOne);Check(side.dock.Opacity==0&&mainView.dock.Opacity==1,"fullscreen hides only its own dock");
+   side.full=false;d.noDock.Add("TEST");Dock();Check(side.dock==null&&mainView.dock!=null&&mainView.dock.IsVisible,"dock can be turned off on one screen");
+   Within(side,PositionOne);UpdateWindows(keep,true);Overview();Check(stages.Count==2&&stages.Any(s=>s.v==side),"open windows screen works without a dock");CloseStages(false);
+   d.noDock.Clear();Dock();Check(side.dock!=null,"dock returns to the screen");
   }finally{sideViews.Remove(side);current=panelView=null;side.dock.Close();BuildDock();PositionDock();}
  }
 }

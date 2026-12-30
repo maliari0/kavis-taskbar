@@ -38,7 +38,7 @@ partial class Kavis {
  }
  void StartEdit(){
   if(editing){editor.Activate();return;}
-  if(dock==null){d.dock=true;Dock();}
+  if(DockOff(view))current=null;if(dock==null){d.dock=true;Dock();}
   Fold();DismissCompanions();ClosePreview();if(prefs!=null)prefs.Hide();
   undoDock.Clear();editing=true;editorView=view;collapsed=false;
   editor=new Window();StyleWindow(editor);editor.Title="Kavis • Dock'u düzenle";

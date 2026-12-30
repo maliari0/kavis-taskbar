@@ -68,8 +68,8 @@ partial class Kavis {
   Each(()=>{ReleaseSpace();if(dock!=null)dock.Close();dock=null;stats=energy=dockMusic=null;dots=null;offset=0;collapsed=false;});
   SyncViews();
   if(!d.dock){if(editing){editing=false;editor.Close();}if(studio)RedrawRims();smallPlayer=null;SyncBar();return;}
-  Each(OpenDock);SyncBar();
-  UpdateWindows(testing?wins:Scan(),true);Each(()=>{if(!capturing)dock.Show();PositionOne();});
+  Each(()=>{if(!DockOff(view))OpenDock();});SyncBar();
+  UpdateWindows(testing?wins:Scan(),true);Each(()=>{if(dock==null)return;if(!capturing)dock.Show();PositionOne();});
  }
  void OpenDock(){
   var v=view;

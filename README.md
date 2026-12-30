@@ -16,7 +16,7 @@
 | **Açık pencereler ekranı** · Pencereler canlı kartlar olarak dizilir, dock kullanılabilir kalır. Yazınca arama açılır. | Dock’a sağ tık veya **Ayarlar → Dock → Windows tuşu** |
 | **Pencereyi diğer ekrana taşıma** · Kartı tutup öbür ekrana bırak. | Açık pencereler ekranı |
 | **Ekran köşesi** · Fareyi köşeye götürünce açık pencereler görünür. Kapalı gelir. | **Ayarlar → Dock → Ekran köşesi** |
-| **Her ekranda dock** · Her ekranın kendi düzeni ve ölçeği olabilir. | **Ayarlar → Dock** |
+| **Her ekranda dock** · Her ekranın kendi düzeni ve ölçeği olabilir. İstemediğin ekranda dock’u ve Windows çubuğunu kapatabilirsin. | **Ayarlar → Dock** |
 | **Dock ölçeği** · Dock’un tamamını %50–130 arasında küçült veya büyüt. | **Ayarlar → Dock** veya <kbd>Ctrl</kbd> + tekerlek |
 | **Duvar kâğıdına uyan renk** · Dock rengini duvar kâğıdından alır. | **Ayarlar → Dock → Duvar kâğıdı** |
 | **Müzik kutusunda ses** · Tekerlek, çalan uygulamanın sesini değiştirir. | Dock’taki müzik kutusu |

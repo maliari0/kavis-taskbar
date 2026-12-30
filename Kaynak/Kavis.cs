@@ -61,6 +61,7 @@ public class Data {
  public Dictionary<string,string> agenda=new Dictionary<string,string>();
  public int dockScale=80,wallPower=70;public bool multi=true,ownWindows=false,wallTint=true;
  public Dictionary<string,ScreenLook> screens=new Dictionary<string,ScreenLook>();
+ public List<string> noDock=new List<string>();
  public bool auto=false; public bool dock=true,bar=false,hover=true;
 }
 partial class Kavis : Window {
