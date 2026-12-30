@@ -4,24 +4,31 @@
   <b><a href="https://github.com/mangasogluhub/Kavis/releases">Windows sürümleri</a></b>　 ·　 <a href="#galeri">Galeri</a>　 ·　 <a href="OKU.txt">Kullanım kılavuzu</a>　 ·　 <a href="https://github.com/mangasogluhub/Kavis/issues/new/choose">Hata bildir</a>
 </p>
 
-<p align="center">Windows x64　·　.NET Framework 4.8　·　Türkçe　·　MIT</p>
+<p align="center">Windows x64　·　C#　·　WPF　·　.NET Framework 4.8　·　Türkçe　·　MIT</p>
 
-Kavis, Windows masaüstünü çalışma biçimine göre düzenlemene yardımcı olur. Uygulamalarını Dock’a sabitle, imlecin etrafındaki Revolver menüsünden kısayol çalıştır veya bir şarkı açıp ekranın kenarlarını müziğe bırak.
+Kavis, **C#** ile yazılmış, **WPF** tabanlı bir masaüstü uygulamasıdır. Windows masaüstünü çalışma biçimine göre düzenlemene yardımcı olur. Uygulamalarını Dock’a sabitle, imlecin etrafındaki Revolver menüsünden kısayol çalıştır veya bir şarkı açıp ekranın kenarlarını müziğe bırak.
 
 ![Kavis 0.9 arşivinden tek sıra Dock](galeri/Kavis-Dock-0.9.png)
+
+## Windows uyumluluğu
+
+| Sistem | Test durumu |
+|---|---|
+| **Windows 11** | Kavis, geliştiricisi tarafından Windows 11’de test edildi. |
+| **Windows 10 22H2** | Bu sürümle uyumluluk hedefleniyor. Henüz Windows 10’da test edilmedi. |
 
 ## İlk açılış
 
 ![ZIP’i indir, tümünü ayıkla ve Kavis.exe’yi aç](galeri/Baslangic.png)
 
-[Releases](https://github.com/mangasogluhub/Kavis/releases) sayfasında **v1.4.3** yayımlandığında **Assets → Kavis-1.4.3-win-x64.zip** dosyasını seç. GitHub’ın otomatik oluşturduğu **Source code** arşivlerinde EXE bulunmaz.
+[v1.4.3 sürüm sayfasında](https://github.com/mangasogluhub/Kavis/releases/tag/v1.4.3) **Assets → Kavis-1.4.3-win-x64.zip** dosyasını seç. GitHub’ın otomatik oluşturduğu **Source code** arşivlerinde EXE bulunmaz.
 
 1. Önceki Kavis’i kapat. Güncelliyorsan `%LOCALAPPDATA%\Kavis` klasörünü yedekle.
 2. ZIP’in tamamını yeni bir klasöre çıkar. **Kavis.exe** dosyasını aç. Kurulum gerekmez. Kurtarma betiğini EXE’nin yanında tut.
 3. İlk denemede Windows görev çubuğunu görünür bırakabilirsin. Arama kısayolunu seç. Ayarlar için <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>K</kbd> kullan.
 
 > [!IMPORTANT]
-> 1.4.3 imzasız bir ön sürüm. SmartScreen uyarısı görebilirsin. Kaynağı doğrulamadan çalıştırma ve Windows korumasını kapatma. Windows 10 22H2 ve Windows 11 masaüstü testleri henüz tamamlanmadı. [Test kapsamı](TEST.txt)
+> 1.4.3 imzasız bir ön sürüm. SmartScreen uyarısı görebilirsin. Kaynağı doğrulamadan çalıştırma ve Windows korumasını kapatma. [Test kapsamı](TEST.txt)
 
 <details>
 <summary><b>İndirdiğim ZIP’i nasıl kontrol ederim?</b></summary>
