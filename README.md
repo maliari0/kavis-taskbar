@@ -6,6 +6,25 @@
 
 <p align="center">Windows x64　·　C#　·　WPF　·　.NET Framework 4.8　·　Türkçe　·　MIT</p>
 
+> [!NOTE]
+> Bu depo, [mangasogluhub/Kavis](https://github.com/mangasogluhub/Kavis) projesinin bir **fork**’udur. Kavis’i Mangasoglu ve Kavis katkıcıları geliştirdi. Buradaki eklemeler 1.4.3 sürümünün üzerine yapıldı. Aşağıdaki indirme bağlantıları özgün projeye aittir ve bu eklemeleri içermez. Eklemeleri denemek için [kaynaktan derle](#kaynaktan-derleme).
+
+## Bu fork’ta eklenenler
+
+| Özellik | Nerede |
+|---|---|
+| **Açık pencereler ekranı** · Pencereler canlı kartlar olarak dizilir, dock kullanılabilir kalır. Yazınca arama açılır. | Dock’a sağ tık veya **Ayarlar → Dock → Windows tuşu** |
+| **Pencereyi diğer ekrana taşıma** · Kartı tutup öbür ekrana bırak. | Açık pencereler ekranı |
+| **Ekran köşesi** · Fareyi köşeye götürünce açık pencereler görünür. Kapalı gelir. | **Ayarlar → Dock → Ekran köşesi** |
+| **Her ekranda dock** · Her ekranın kendi düzeni ve ölçeği olabilir. | **Ayarlar → Dock** |
+| **Dock ölçeği** · Dock’un tamamını %50–130 arasında küçült veya büyüt. | **Ayarlar → Dock** veya <kbd>Ctrl</kbd> + tekerlek |
+| **Duvar kâğıdına uyan renk** · Dock rengini duvar kâğıdından alır. | **Ayarlar → Dock → Duvar kâğıdı** |
+| **Müzik kutusunda ses** · Tekerlek, çalan uygulamanın sesini değiştirir. | Dock’taki müzik kutusu |
+
+Ayrıca çentik ışığı daha az kaynak kullanır, dock düğmesine ikinci tıklama açtığı paneli kapatır ve kendi dosyasında simgesi olmayan Store uygulamaları gerçek simgesiyle görünür.
+
+Eklemeler Windows 11’de iki ekranla denendi. Windows 10’da denenmedi.
+
 Kavis, **C#** ile yazılmış, **WPF** tabanlı bir masaüstü uygulamasıdır. Windows masaüstünü çalışma biçimine göre düzenlemene yardımcı olur. Uygulamalarını Dock’a sabitle, imlecin etrafındaki Revolver menüsünden kısayol çalıştır veya bir şarkı açıp ekranın kenarlarını müziğe bırak.
 
 ![Kavis 0.9 arşivinden tek sıra Dock](galeri/Kavis-Dock-0.9.png)
