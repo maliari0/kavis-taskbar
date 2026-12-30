@@ -15,18 +15,10 @@ using F=System.Windows.Forms;
 partial class Kavis {
  class Group {public string key,path,label;public bool pinned; public List<Win> items=new List<Win>();public Border dot;public Border tile;}
  List<Win> wins=new List<Win>();
- List<Group> groups=new List<Group>();
- StackPanel icons;
- List<Group> dockGroups=new List<Group>();
- Border stats,energy;
- Dots dots;
- int offset;
- string signature="";
- bool collapsed,hiddenFull,inMenu;
+ bool hiddenFull,inMenu;
  DispatcherTimer pulse,hoverPreview,leavePreview;
  Window preview;
  Group highlighted;
- List<Border> zoomItems=new List<Border>();
  readonly Dictionary<string,string> resolved=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
  static string Sys(string exe){return Path.Combine(Environment.SystemDirectory,exe+".exe");}
  static string Explorer{get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe");}}
@@ -58,13 +50,13 @@ partial class Kavis {
   }
   return result.OrderBy(g=>{int i=d.appOrder.IndexOf(g.key);return i<0?int.MaxValue:i;}).ToList();
  }
- void UpdateWindows(List<Win> list,bool force=false){
-  wins=list;
-  if(dock==null)return;
+ void UpdateWindows(List<Win> list,bool force=false){wins=list;Each(()=>{if(force||!FullHere)RefreshOne(list,force);});}
+ void RefreshOne(List<Win> list,bool force){
+  if(dock==null)return;list=WindowsHere(list);
   var ordered=list.OrderBy(x=>{int i=groups.FindIndex(g=>g.key==x.key);return i<0?int.MaxValue:i;}).ThenBy(x=>x.h.ToInt64()).ToList();
   string sig=String.Join("|",ordered.Select(x=>x.key+"="+x.h));
   if(force||sig!=signature){
-   signature=sig;ClosePreview();groups=BuildGroups(ordered);BuildDock();
+   signature=sig;ClosePreview();groups=BuildGroups(ordered);BuildOne();
   }else{
    foreach(var g in groups)foreach(var w in g.items){var newer=list.Find(x=>x.h==w.h);if(newer!=null)w.title=newer.title;}
   }
@@ -72,42 +64,64 @@ partial class Kavis {
   foreach(var g in groups){bool active=g.items.Any(x=>x.h==fg);if(active)ReadBadge(g);if(g.dot==null)continue;g.dot.Width=active?13:4;g.dot.Background=active?B(accent):Brushes.White;}
  }
  void Dock(){
-  if(activeDockMenu!=null)activeDockMenu.IsOpen=false;ClosePreview();ReleaseSpace();if(dock!=null)dock.Close();dock=null;stats=energy=dockMusic=null;dots=null;
-  offset=0;collapsed=false;
+  if(activeDockMenu!=null)activeDockMenu.IsOpen=false;ClosePreview();CloseStages(false);
+  Each(()=>{ReleaseSpace();if(dock!=null)dock.Close();dock=null;stats=energy=dockMusic=null;dots=null;offset=0;collapsed=false;});
+  SyncViews();
   if(!d.dock){if(editing){editing=false;editor.Close();}if(studio)RedrawRims();smallPlayer=null;SyncBar();return;}
-  dock=new Window();StyleWindow(dock);dock.Background=null;dock.ShowActivated=false;Inactive(dock);
-  HwndSource.FromHwnd(new WindowInteropHelper(dock).Handle).AddHook(Hook);InstallClicks(dock);dock.SizeChanged+=delegate{if(!testing)PlaceBar();PositionDock();};
-  dock.MouseEnter+=delegate{if(collapsed){collapsed=false;PositionDock();}};
-  dock.MouseLeave+=delegate{Magnify(null);};
-  dock.MouseWheel+=(o,e)=>{if(dockGroups.Count>capacity){offset=Math.Min(Math.Max(0,dockGroups.Count-capacity),Math.Max(0,offset+(e.Delta<0?1:-1)));BuildDock();}};
-  dockBottom=area.Bottom-2;SyncBar();
-  UpdateWindows(testing?wins:Scan(),true);if(!capturing)dock.Show();PositionDock();
+  Each(OpenDock);SyncBar();
+  UpdateWindows(testing?wins:Scan(),true);Each(()=>{if(!capturing)dock.Show();PositionOne();});
  }
- void PositionDock(){
+ void OpenDock(){
+  var v=view;
+  dock=new Window();StyleWindow(dock);dock.Background=null;dock.ShowActivated=false;Inactive(dock);
+  dock.WindowStartupLocation=WindowStartupLocation.Manual;dock.Left=area.Left;dock.Top=area.Top;
+  var source=HwndSource.FromHwnd(new WindowInteropHelper(dock).Handle);source.AddHook(Hook);
+  // WM_NCHITTEST fare olaylarından önce gelir. Tıklamalar hep doğru ekrana işlenir.
+  source.AddHook(delegate(IntPtr h,int msg,IntPtr a,IntPtr b,ref bool done){if(msg==0x84)Aim(v);return IntPtr.Zero;});
+  dock.PreviewDragEnter+=delegate{Aim(v);};
+  InstallClicks(dock);dock.SizeChanged+=delegate{Within(v,()=>{if(!testing)PlaceOne();PositionOne();});};
+  dock.MouseEnter+=delegate{Within(v,()=>{if(collapsed){collapsed=false;PositionOne();}});};
+  dock.MouseLeave+=delegate{Within(v,()=>Magnify(null));};
+  dock.PreviewMouseWheel+=(o,e)=>{if(Keyboard.Modifiers!=ModifierKeys.Control)return;e.Handled=true;ScaleHere=DragScale(ScaleHere,e.Delta>0?5:-5);dirty=true;BuildDock();};
+  dock.MouseWheel+=(o,e)=>Within(v,()=>{if(dockGroups.Count>capacity){offset=Math.Min(Math.Max(0,dockGroups.Count-capacity),Math.Max(0,offset+(e.Delta<0?1:-1)));BuildOne();}});
+  dockBottom=area.Bottom-2;
+ }
+ void PositionDock(){Each(PositionOne);}
+ void PositionOne(){
   if(dock==null)return;
-  dock.Left=Math.Round((area.Width-dock.ActualWidth)*d.position/2);
-  bool peek=Peeking;Slide(Math.Round(dockBottom-dock.ActualHeight-d.gap-(peek?56:0)),peek);
-  if(editor!=null&&!sliding)LocateEditor();if(studio)RedrawRims();
-  dock.Opacity=collapsed||hiddenFull?0:1;dock.IsHitTestVisible=!collapsed&&!hiddenFull;
+  dock.Left=area.Left+Math.Round((area.Width-dock.ActualWidth)*d.position/2);
+  bool peek=view.main&&Peeking;Slide(Math.Round(dockBottom-dock.ActualHeight-d.gap-(peek?56:0)),peek);
+  if(editor!=null&&!sliding)LocateEditor();if(studio&&view.main)RedrawRims();
+  dock.Opacity=collapsed||FullHere?0:1;dock.IsHitTestVisible=!collapsed&&!FullHere;
  }
  void PollDock(){
   if(testing||closing)return;
-  PollOverflow();bool screenFull=(d.hideFull||HasNotch&&nc.full||notchFull)&&Full();bool full=d.hideFull&&screenFull;
+  PollOverflow();bool screenFull=(d.hideFull||HasNotch&&nc.full||notchFull)&&Full(mainView);bool full=d.hideFull&&screenFull;
   if(nc.enabled&&notchFull!=(nc.full&&screenFull)){notchFull=nc.full&&screenFull;NotchStart();}
-  if(hiddenFull!=full){hiddenFull=full;if(full)HideBanner();if(dock!=null&&d.neon)BuildDock();Opacity=full||!open?0:1;IsHitTestVisible=!full&&open;UpdateLights();if(dock!=null)PositionDock();if(full){ClosePreview();Fold();}}
-  if(full)return;
+  if(hiddenFull!=full){
+   hiddenFull=full;bool here=panelView==null||panelView==mainView;if(full)HideBanner();
+   Within(mainView,()=>{if(dock!=null&&d.neon)BuildOne();});
+   if(here){Opacity=full||!open?0:1;IsHitTestVisible=!full&&open;}
+   UpdateLights();Within(mainView,PositionOne);if(full&&here){ClosePreview();Fold();}
+  }
+  foreach(var v in sideViews.ToArray()){
+   bool covered=d.hideFull&&Full(v);if(v.full==covered)continue;
+   v.full=covered;Within(v,PositionOne);if(covered&&open&&panelView==v)Fold();
+  }
   if(editing)return;
-  if(dock!=null||open&&page==3)UpdateWindows(Scan());
+  if(Views.Any(v=>v.dock!=null&&!(v.main?hiddenFull:v.full))||open&&page==3)UpdateWindows(Scan());
   RevealDock();
  }
- void RevealDock(){
-  if(!editing&&!resizing&&!hiddenFull&&dock!=null&&d.auto&&!dock.IsMouseOver&&preview==null&&!inMenu){
+ void RevealDock(){Each(RevealOne);}
+ void RevealOne(){
+  if(!editing&&!resizing&&!FullHere&&dock!=null&&d.auto&&!dock.IsMouseOver&&preview==null&&!inMenu){
    var p=F.Cursor.Position;var scale=PresentationSource.FromVisual(this).CompositionTarget.TransformToDevice.M11;
    bool nearby=p.X/scale>dock.Left&&p.X/scale<dock.Left+dock.ActualWidth&&p.Y/scale>=dockBottom-14&&p.Y/scale<=dockBottom+2;
-   if(collapsed==nearby){collapsed=!nearby;PositionDock();}
+   if(collapsed==nearby){collapsed=!nearby;PositionOne();}
   }
  }
- void UpdateModules(){PaintClock();AccentDeck();
+ void UpdateModules(){Each(UpdateOne);}
+ void UpdateOne(){PaintClock();AccentDeck();
   if(dots!=null)dots.Set(running?Duration():Clock());
   if(stats!=null)stats.Child=Stats();
   if(energy!=null){
@@ -121,7 +135,6 @@ partial class Kavis {
   var b=Tap(content,run,tip,"#9B0B0C13",16,4);b.Height=d.size+15;b.VerticalAlignment=VerticalAlignment.Center;
   b.BorderBrush=B("#18FFFFFF");b.BorderThickness=new Thickness(1);return b;
  }
- int capacity;
  bool DoubleRow{get{return d.modules && d.twoRows;}}
 
  static readonly string[] parts={"Saat","Müzik","CPU ve RAM","Araçlar","Uygulamalar","Sistem simgeleri"};
@@ -140,7 +153,7 @@ partial class Kavis {
   var entries=new List<UIElement>();
   foreach(int part in d.order){
    int k=part;int pos=d.order.IndexOf(k);
-   bool enabled=new[]{d.modules&&d.dotTime,d.modules&&d.dockSong,d.modules&&d.dockStats,d.modules&&d.toolBlock,d.appBlock,d.systemBlock}[k];
+   bool enabled=ShownMain(k);
    var entry=CheckRow("≡    "+parts[k],"",enabled,()=>{
     switch(k){case 0:d.dotTime=!enabled;break;case 1:d.dockSong=!enabled;break;case 2:d.dockStats=!enabled;break;case 3:d.toolBlock=!enabled;break;case 4:d.appBlock=!enabled;break;case 5:d.systemBlock=!enabled;break;}
     if(!enabled&&k<4&&!d.modules){d.modules=true;d.dotTime=k==0;d.dockSong=k==1;d.dockStats=k==2;d.toolBlock=k==3;}
@@ -157,6 +170,7 @@ partial class Kavis {
   Card(entries.ToArray());
  }
  void ShowOverflow(Border b){
+  if(Again("more"))return;
   ClosePreview();var menu=activeDockMenu=new ContextMenu{PlacementTarget=b,Placement=System.Windows.Controls.Primitives.PlacementMode.Top,MaxHeight=area.Height*.65};
   MenuLook(menu);
   foreach(var group in dockGroups.Where((g,i)=>i<offset||i>=offset+capacity).OrderByDescending(g=>g.items.Count)){
@@ -164,13 +178,14 @@ partial class Kavis {
    if(g.items.Count==0){var entry=new MenuItem{Header=T(g.label,13)};entry.Click+=delegate{Safe(()=>Launch(g.path));};menu.Items.Add(entry);}
    foreach(var win in g.items){var item=win;var title=T("●  "+item.title,13);title.MaxWidth=350;var entry=new MenuItem{Header=title};entry.Click+=delegate{SwitchTo(item.h,false);};menu.Items.Add(entry);}
   }
-  menu.Closed+=delegate{activeDockMenu=null;inMenu=false;};inMenu=true;menu.IsOpen=true;
+  TrackMenu(menu,"more");menu.Closed+=delegate{activeDockMenu=null;inMenu=false;};inMenu=true;menu.IsOpen=true;
  }
- void BuildDock(){
+ void BuildDock(){Each(BuildOne);}
+ void BuildOne(){
   if(dock==null)return;
-  ClosePreview();gripCount=0;clockHost=null;oldClock="";plates.Clear();smallPlayer=null;zoomItems.Clear();stats=energy=dockMusic=null;dots=null;
+  FindLook();ClosePreview();gripCount=0;clockHost=null;oldClock="";plates.Clear();smallPlayer=null;zoomItems.Clear();stats=energy=dockMusic=null;dots=null;
   var line=Row();var step=d.size+d.spacing;
-  double available=area.Width-60;
+  double available=area.Width/DockScale-60;
   double used=step*4+92;
   var grid=new System.Windows.Controls.Primitives.UniformGrid{Rows=3,Columns=3,Width=20,Height=20};
   for(int i=0;i<9;i++)grid.Children.Add(new Border{Margin=new Thickness(1),CornerRadius=new CornerRadius(4),Background=Brushes.White});
@@ -179,10 +194,10 @@ partial class Kavis {
   line.Children.Add(Col(start,plus));
   bool stacked=DoubleRow;
   NormalizeParts();var blocks=DockTools(available,stacked,step);
-  var sys=blocks[5];UpdateModules();
-  if(d.systemBlock&&(!d.modules||!d.toolBlock||!d.tools.Contains(6)))sys.Children.Add(DockItem(ControlGlyph(d.size),"Denetim",()=>Go(3)));
-  if(d.systemBlock&&d.downloads)sys.Children.Add(DockItem(PaintIcon("downloads",d.size),"İndirilenler",()=>Run("shell:Downloads")));
-  if(d.systemBlock)sys.Children.Add(Trash());
+  var sys=blocks[5];UpdateOne();
+  if(Shown(5)&&(!Shown(3)||!d.tools.Contains(6)))sys.Children.Add(DockItem(ControlGlyph(d.size),"Denetim",()=>Go(3)));
+  if(Shown(5)&&d.downloads)sys.Children.Add(DockItem(PaintIcon("downloads",d.size),"İndirilenler",()=>Run("shell:Downloads")));
+  if(Shown(5))sys.Children.Add(Trash());
   int sn=sys.Children.Count;
   if(sn>0){((FrameworkElement)sys.Children[--sn]).Name="trash";if(d.downloads)((FrameworkElement)sys.Children[--sn]).Name="downloads";if(sn>0)((FrameworkElement)sys.Children[0]).Name="control";}
   var inf=new Size(double.PositiveInfinity,double.PositiveInfinity);
@@ -195,11 +210,11 @@ partial class Kavis {
   offset=Math.Max(0,Math.Min(dockGroups.Count-capacity,offset));
   icons=blocks[4];
   foreach(var g in groups){g.tile=null;g.dot=null;}
-  foreach(var group in dockGroups.Skip(offset).Take(d.appBlock?capacity:0)){
+  foreach(var group in dockGroups.Skip(offset).Take(Shown(4)?capacity:0)){
    var g=group;var tile=DockItem(Graphic(g),g.label,()=>ClickGroup(g),g.items.Count>0,g);
    g.tile=tile;Badge(g);icons.Children.Add(tile);
   }
-  if(d.appBlock&&dockGroups.Count>capacity){
+  if(Shown(4)&&dockGroups.Count>capacity){
    Border more=null;more=Tap(T("+"+(dockGroups.Count-capacity),13),()=>ShowOverflow(more),"Diğer uygulamalar ve açık pencereler","#42384860",13,4);
    more.VerticalAlignment=VerticalAlignment.Center;icons.Children.Add(more);
   }
@@ -216,14 +231,14 @@ partial class Kavis {
   SystemEnd(lower);}
   var surface=stacked?(UIElement)(d.order[0]>=4?Col(lower,line):Col(line,lower)):line;
   var glass=Glass(surface,d.size*.49,4,d.clear?"#9A484956":"#E03A3C49",d.clear?"#AF1B1D28":"#F51B1C24");
-  glass.Padding=new Thickness(10,4,10,4);glass.Margin=new Thickness(2,stacked?2:Math.Ceiling(d.size*.46),2,2);
+  glass.Padding=new Thickness(10,4,10,4);glass.Margin=new Thickness(2,stacked?2:Headroom,2,2);
   AttachPinDrop(glass);
   if(editing)SlotTarget(glass,null);
   Deck(glass);dock.Content=glass;
   var root=(FrameworkElement)dock.Content;root.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));
-  double fit=(area.Width-8)/root.DesiredSize.Width;if(fit<1)root.LayoutTransform=new ScaleTransform(fit,fit);
+  double fit=Math.Min(DockScale,(area.Width-8)/root.DesiredSize.Width);if(fit!=1)root.LayoutTransform=new ScaleTransform(fit,fit);
   ((FrameworkElement)dock.Content).MouseRightButtonUp+=(s,e)=>{if(!e.Handled){e.Handled=true;DockMenu(glass,null);}};
-  dock.UpdateLayout();PositionDock();
+  dock.UpdateLayout();PositionOne();
  }
  UIElement Graphic(Group g){
   int n=d.size;
@@ -289,7 +304,7 @@ partial class Kavis {
    add("Dock'u düzenle",StartEdit);add("Dock ayarları",()=>ShowPrefs(1));add("Saat tasarımları",()=>ShowPrefs(9));add("Tüm ayarlar",()=>ShowPrefs(7));
    menu.Items.Add(new Separator());add(lights?"Işıkları kapat":"Işıkları aç",FlipLights);
    add(studio?"Studio Light kapat":"Studio Light aç",()=>{lampFull=false;studio=!studio;UpdateLights();});add(shooting?"Çekim modunu kapat":"Çekim modu",ToggleShoot);add("Temizle",()=>Go(8));
-   menu.Items.Add(new Separator());add("Dosya rafı",()=>Go(2));add("Dock araçları",()=>Go(0));add("Uygulamalar",AppMenu);add("Arama",Search);
+   menu.Items.Add(new Separator());add("Dosya rafı",()=>Go(2));add("Dock araçları",()=>Go(0));add("Açık pencereler",Overview);add("Uygulamalar",AppMenu);add("Arama",Search);
    menu.Items.Add(new Separator());add("Sistem tepsisi",TrayAccess);add("Görev Yöneticisi",()=>Run(Sys("taskmgr")));add("Windows çubuğunu geri getir",ReturnWindows);add("Kavis’ten çık",Close);
   }
   menu.PlacementTarget=target;menu.Placement=System.Windows.Controls.Primitives.PlacementMode.MousePoint;
@@ -336,7 +351,7 @@ partial class Kavis {
   w.Closed+=delegate{foreach(var token in tokens)DwmUnregisterThumbnail(token);};
   w.Loaded+=delegate{if(preview!=w||dock==null||g.tile==null||!g.tile.IsLoaded){if(preview==w)ClosePreview();return;}
    var mat=PresentationSource.FromVisual(w).CompositionTarget.TransformToDevice;
-   w.Left=Math.Max(3,Math.Min(area.Width-w.ActualWidth-3,dock.Left+g.tile.TranslatePoint(new Point(g.tile.ActualWidth/2,0),dock).X-w.ActualWidth/2));w.Top=dock.Top-w.ActualHeight+4;
+   w.Left=Math.Max(area.Left+3,Math.Min(area.Right-w.ActualWidth-3,dock.Left+g.tile.TranslatePoint(new Point(g.tile.ActualWidth/2,0),dock).X-w.ActualWidth/2));w.Top=dock.Top-w.ActualHeight+4;
    foreach(var kv in targets){
     IntPtr token;if(DwmRegisterThumbnail(new WindowInteropHelper(w).Handle,kv.Value.h,out token)!=0)continue;
     tokens.Add(token);System.Drawing.Size size;if(DwmQueryThumbnailSourceSize(token,out size)!=0||size.Width<1||size.Height<1)continue;

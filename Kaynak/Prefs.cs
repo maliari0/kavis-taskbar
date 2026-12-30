@@ -14,7 +14,7 @@ partial class Kavis {
  StackPanel matchesPane;
  static readonly string[] prefTerms={
   "Renkler|Kanatlar genişliği|Tepki|Kıvılcımlar|Bildirim baloncukları|Ekranın üstünde göster|Müzik ışıkları|Parlaklık|Çizgi kalınlığı|Yumuşaklık|Duman yoğunluğu|Hareket yumuşatma|Kenarlar|Dalga boyutu|Akıcılık|Gelişmiş",
-  "Dock’u düzenle|Windows görev çubuğu|Dock|Windows çubuğunun yerini al|Alt kenarda da gizle|Windows tuşuyla uygulamaları aç|Uygulamalar paneli|Windows ayarı|Dock için alan ayır|Dock’u otomatik gizle|Yerleşim|Saydam yüzey|Pencere önizlemeleri|Büyütme|Kısayollar|Pil veya şebeke|İndirilenler|Sabit uygulamalar|Varsayılan simgeler|Dock düzeni|Alt boşluk|Pencere aralığı|Simge boyutu|Simge aralığı|Köşe yarıçapı|Yüzey ve ışık|Stil|Gezen neon|Albüm parlaması|Fareyi takip eden ışık|Dock hizası|Bölüm sırası|Dock araçları|Saydamlık|Cam|Klasik|Düzenle|Hizalama",
+  "Dock’u düzenle|Windows görev çubuğu|Dock|Windows çubuğunun yerini al|Alt kenarda da gizle|Windows tuşuyla uygulamaları aç|Uygulamalar paneli|Windows ayarı|Dock için alan ayır|Dock’u otomatik gizle|Yerleşim|Saydam yüzey|Pencere önizlemeleri|Büyütme|Kısayollar|Pil veya şebeke|İndirilenler|Sabit uygulamalar|Varsayılan simgeler|Dock düzeni|Dock ölçeği|Bütün ekranlarda göster|Her ekranda kendi pencereleri|Alt boşluk|Pencere aralığı|Simge boyutu|Simge aralığı|Köşe yarıçapı|Yüzey ve ışık|Stil|Gezen neon|Albüm parlaması|Fareyi takip eden ışık|Dock hizası|Bölüm sırası|Dock araçları|Saydamlık|Cam|Klasik|Düzenle|Hizalama",
   "Oynatıcı|Kaynak ve zaman çizgisi|Albüm renkleri|Medya denetimi|Doğrudan medya kontrolü|Albüm kapağı|Oynatma animasyonları|Dock’ta oynatıcı|Zamanlı şarkı sözleri|LRCLIB ile ara|LRC klasörü|Masaüstünde sözler|Uygulama sesleri|Çıkış cihazı|Ekran parlaklığı|Wi-Fi|Bluetooth|Ekran alıntısı",
   "Arama paneli|Son açılan uygulamalar|Kavis Arama|Dosya dizini|Uygulamalar|Dock’a yakın aç|Açık pencereler|Kaynaklar|Dosya ve klasörler|Tüm sabit diskler|Son kullanılanlar|Ek klasör|Dosya araması",
   "Bildirim kaynağı|Windows bildirim izni|Görünen bildirimleri yansıt|Üst baloncuk|Bluetooth uyarısı|Mesaj içeriği|Oturum geçmişi|Sessiz mod|Görünme süresi|Örnek bildirim|Windows bildirimleri|Bildirim ışığı|Varsayılan|WhatsApp|Discord|Instagram",
@@ -94,6 +94,7 @@ partial class Kavis {
   scroll.Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)]=scrollStyle;
  }
  void ShowPrefs(int n=0){
+  AimAtCursor();
   if(editing)FinishEdit();
   if(dockPress&&prefs!=null&&prefs.IsVisible&&section==n){prefs.Hide();return;}
   if(open)Fold();ClosePreview();if(board!=null&&board.IsVisible)board.Hide();if(finder!=null&&finder.IsVisible)finder.Hide();
@@ -133,7 +134,7 @@ partial class Kavis {
   ((FrameworkElement)prefs.Tag).LayoutTransform=new ScaleTransform(scale,scale);
   PaintPrefs();scroller.ScrollToTop();bool first=!prefs.IsVisible;
   prefs.Show();prefs.UpdateLayout();
-  if(first){prefs.Top=Math.Max(3,(area.Height-prefs.ActualHeight)/2);prefs.Left=(area.Width-prefs.ActualWidth)/2;}
+  if(first){prefs.Top=area.Top+Math.Max(3,(area.Height-prefs.ActualHeight)/2);prefs.Left=area.Left+(area.Width-prefs.ActualWidth)/2;}
   prefs.Activate();
  }
  void Change(Action update,bool rebuild=false){
@@ -193,13 +194,20 @@ partial class Kavis {
     Card(Setting("Dock’u düzenle","Öğeleri sürükle ve düzenleri kaydet.",Btn("Düzenle",StartEdit,true)));LayoutPrefs();DockPrefs();
     Heading("Windows görev çubuğu");
     Card(CheckRow("Dock","Uygulamaları ve açık pencereleri göster.",d.dock,()=>d.dock=!d.dock,true),
+     CheckRow("Bütün ekranlarda göster",System.Windows.Forms.Screen.AllScreens.Length>1?"Her ekranda tam işlevli bir Dock açar.":"Şu an tek ekran bağlı.",d.multi,()=>d.multi=!d.multi,true),
+     CheckRow("Her ekranda kendi pencereleri","Dock yalnızca bulunduğu ekrandaki açık pencereleri gösterir.",d.ownWindows,()=>d.ownWindows=!d.ownWindows,true),
      CheckRow("Windows çubuğunun yerini al","Çıkarken önceki Windows ayarını geri yüklemeyi dener.",d.replace,()=>d.replace=!d.replace,true),
-     CheckRow("Alt kenarda da gizle","Birincil ekranda çubuğu gizler. Kapalıyken Windows otomatik gizlemeyi kullanır.",d.strict,()=>{d.strict=!d.strict;trayFault=false;},true),
-     CheckRow("Windows tuşuyla uygulamaları aç",winStatus,d.winMenu,()=>d.winMenu=!d.winMenu,true),
+     CheckRow("Alt kenarda da gizle","Dock olan ekranlarda çubuğu gizler. Kapalıyken Windows otomatik gizlemeyi kullanır.",d.strict,()=>{d.strict=!d.strict;trayFault=false;},true),
+     SelectRow("Windows tuşu",WinText,WinChoice,new[]{0,1,2},new[]{"Başlat menüsü","Uygulamalar","Açık pencereler"},x=>WinChoice=x,true),
+     Setting("Açık pencereler ekranı","Dock’a sağ tıklayarak da açılır.",Choice("Göster",true,()=>{prefs.Hide();Overview();})),
      Setting("Uygulamalar paneli","Dokuz nokta ile de açılır.",Choice("Göster",true,()=>{prefs.Hide();AppMenu();})),
      Setting("Windows ayarı",taskStatus,Choice("Aç",false,()=>Run("ms-settings:taskbar"))),
      CheckRow("Dock için alan ayır","Büyütülmüş pencerelerin alt sınırını ayarlar.",d.reserve,()=>d.reserve=!d.reserve,true),
      CheckRow("Dock’u otomatik gizle","Alt kenara yaklaştığında göster.",d.auto,()=>d.auto=!d.auto,true));
+    ScreenPrefs();
+    Heading("Duvar kâğıdı");
+    Card(CheckRow("Rengini duvar kâğıdından al","Hareketli duvar kâğıtlarını da izler. Dock için elle renk seçtiysen o renk kalır.",d.wallTint,()=>{d.wallTint=!d.wallTint;WatchWall();},true),
+     FineSlider("Renk gücü (%)",d.wallPower,0,100,x=>{d.wallPower=x;BuildDock();}));
     Heading("Yerleşim");
     Card(CheckRow("Saydam yüzey","",d.clear,()=>d.clear=!d.clear,true),
      CheckRow("Pencere önizlemeleri","",d.preview,()=>d.preview=!d.preview,true),
@@ -258,7 +266,7 @@ partial class Kavis {
     break;
    case 5:
     Heading("Genel kısayollar");
-    Card(Setting("Uygulamalar",d.winMenu?"Windows tuşu veya dokuz nokta":"Dokuz nokta",Choice("Dock ayarları",false,()=>ShowPrefs(1))));
+    Card(Setting("Uygulamalar",d.winMenu&&!d.winTasks?"Windows tuşu veya dokuz nokta":"Dokuz nokta",Choice("Dock ayarları",false,()=>ShowPrefs(1))));
     Card(CheckRow("Arama kısayolu","",d.shortcut,()=>{d.shortcut=!d.shortcut;BindSearch(d.mods,d.vk);}),
      Setting("Aramayı aç / kapat",binding?"Yeni kombinasyona bas. Esc iptal eder.":KeysText,Choice(binding?"Dinleniyor…":"Değiştir",binding,()=>{binding=!binding;PaintPrefs();prefs.Focus();})),
      Setting("Varsayılan arama kısayolu","Ctrl + Space",Choice("Geri yükle",false,()=>Change(()=>{d.shortcut=true;if(BindSearch(2,32)){d.mods=2;d.vk=32;}}))),

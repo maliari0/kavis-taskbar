@@ -18,15 +18,17 @@ partial class Kavis {
  Window editor;
  bool editing,sliding;
  string layoutName="";
- List<string> sequence=new List<string>();
  readonly Stack<string> undoDock=new Stack<string>();
- static readonly string[] layoutFields=("position zones order twoRows modules dotTime dockSong dockStats dockEnergy appBlock systemBlock toolBlock downloads tools pins appOrder flow removed size spacing radius gap pad clear glass dockColor surfaceOpacity zoom clockFace clockFont clockColor datePattern clock24 second neon albumGlow cursorGlow").Split(' ');
+ static readonly string[] layoutFields=("position zones order twoRows modules dotTime dockSong dockStats dockEnergy appBlock systemBlock toolBlock downloads tools pins appOrder flow removed size dockScale spacing radius gap pad clear glass dockColor surfaceOpacity zoom wallTint wallPower screens clockFace clockFont clockColor datePattern clock24 second neon albumGlow cursorGlow").Split(' ');
  string Snapshot(Data x){
   return json.Serialize(layoutFields.ToDictionary(k=>k,k=>typeof(Data).GetField(k).GetValue(x)));
  }
  void LoadLayout(string data){
   var copy=json.Deserialize<Data>(data);
-  foreach(string name in layoutFields){var f=typeof(Data).GetField(name);f.SetValue(d,f.GetValue(copy));}
+  foreach(string name in layoutFields){
+   // Eski sürümde kaydedilmiş düzenler yeni alanları içermez, onlara dokunulmaz.
+   if((name=="screens"||name.StartsWith("wall"))&&!data.Contains("\""+name+"\":"))continue;
+   var f=typeof(Data).GetField(name);f.SetValue(d,f.GetValue(copy));}
   NormalizeParts();
  }
  void Remember(){if(undoDock.Count==100){var last=undoDock.Take(99).Reverse().ToArray();undoDock.Clear();foreach(string x in last)undoDock.Push(x);}undoDock.Push(Snapshot(d));}
@@ -38,7 +40,7 @@ partial class Kavis {
   if(editing){editor.Activate();return;}
   if(dock==null){d.dock=true;Dock();}
   Fold();DismissCompanions();ClosePreview();if(prefs!=null)prefs.Hide();
-  undoDock.Clear();editing=true;collapsed=false;
+  undoDock.Clear();editing=true;editorView=view;collapsed=false;
   editor=new Window();StyleWindow(editor);editor.Title="Kavis • Dock'u düzenle";
   editor.PreviewKeyDown+=(o,e)=>{if(e.Key==Key.Escape)FinishEdit();};
   editor.Closed+=delegate{editor=null;if(editing)FinishEdit();};
@@ -69,10 +71,11 @@ partial class Kavis {
  static bool CanDockFile(string file){
   return (file.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)||file.EndsWith(".lnk",StringComparison.OrdinalIgnoreCase))&&File.Exists(file);
  }
- void LocateEditor(){
+ void LocateEditor(){Within(editorView??mainView,LocateEditorHere);}
+ void LocateEditorHere(){
   if(editor==null||dock==null||!editor.IsVisible)return;
-  editor.Left=Math.Max(4,Math.Min(area.Width-editor.ActualWidth-4,dock.Left+(dock.ActualWidth-editor.ActualWidth)/2));
-  editor.Top=Math.Max(4,dock.Top-editor.ActualHeight-6);
+  editor.Left=Math.Max(area.Left+4,Math.Min(area.Right-editor.ActualWidth-4,dock.Left+(dock.ActualWidth-editor.ActualWidth)/2));
+  editor.Top=Math.Max(area.Top+4,dock.Top-editor.ActualHeight-6);
  }
  void UndoLayout(){if(undoDock.Count>0){LoadLayout(undoDock.Pop());Reflow();}}
  void DefaultDock(){
@@ -94,6 +97,11 @@ partial class Kavis {
  }
  void EnableSlot(string key,bool on){
   d.removed.Remove(key);
+  var look=(editorView??mainView).look;int own=SlotPart(key);
+  if(look!=null&&own>=0){
+   if(on&&!look.parts.Contains(own))look.parts.Add(own);
+   if(own<3){if(!on)look.parts.Remove(own);return;}
+  }
   switch(key){
    case "clock":d.dotTime=on;break;
    case "music":d.dockSong=on;break;
@@ -206,7 +214,7 @@ partial class Kavis {
  }
  FrameworkElement EditScale(string text,int value,int min,int max,Action<int> set){
   var caption=Txt(text+"  "+value,12,soft);
-  var slider=new Slider{Minimum=min,Maximum=max,Value=value,Width=142,TickFrequency=1,IsSnapToTickEnabled=true,IsMoveToPointEnabled=true};
+  var slider=new Slider{Minimum=min,Maximum=max,Value=value,Width=132,TickFrequency=1,IsSnapToTickEnabled=true,IsMoveToPointEnabled=true};
   slider.PreviewMouseLeftButtonDown+=delegate{Remember();sliding=true;};
   slider.LostMouseCapture+=delegate{sliding=false;LocateEditor();Save();};slider.PreviewMouseLeftButtonUp+=delegate{sliding=false;LocateEditor();};
   slider.ValueChanged+=delegate{if(!sliding)Remember();int n=(int)slider.Value;set(n);caption.Text=text+"  "+n;BuildDock();dirty=true;};
@@ -226,7 +234,7 @@ partial class Kavis {
   shelf.Children.Add(Btn("＋ Uygulama",()=>{Pick(true);if(editor!=null)PaintEditor();}));
   var scroll=new ScrollViewer{Content=shelf,MaxHeight=124,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};SlimScroll(scroll);
   var header=Split(Txt("Dock’u düzenle",20,white,true),Row(Btn("Geri al",UndoLayout),Btn("Varsayılana dön",DefaultDock),Btn("Bitti",FinishEdit,true,80)));
-  var sliders=Row(EditScale("Boyut",d.size,32,72,v=>d.size=v),EditScale("Aralık",d.spacing,2,24,v=>d.spacing=v),EditScale("Köşe",d.radius,0,100,v=>d.radius=v),EditScale("Saydamlık",100-d.surfaceOpacity,0,90,v=>d.surfaceOpacity=100-v));
+  var sliders=Row(EditScale("Ölçek %",(editorView??mainView).look==null?d.dockScale:(editorView??mainView).look.scale,50,130,v=>Within(editorView??mainView,()=>ScaleHere=v)),EditScale("Simge",d.size,32,72,v=>d.size=v),EditScale("Aralık",d.spacing,2,24,v=>d.spacing=v),EditScale("Köşe",d.radius,0,100,v=>d.radius=v),EditScale("Saydamlık",100-d.surfaceOpacity,0,90,v=>d.surfaceOpacity=100-v));
   var nameBox=Edit(layoutName,36);nameBox.Width=155;nameBox.MaxLength=36;nameBox.TextChanged+=delegate{layoutName=nameBox.Text;};
   var chooser=new ComboBox{Width=156,Height=28,VerticalAlignment=VerticalAlignment.Center,ItemsSource=d.layouts.Keys.ToList(),Text="Düzen seç"};
   chooser.SelectionChanged+=delegate{string id=chooser.SelectedItem as string;if(id==null)return;Remember();LoadLayout(d.layouts[id]);layoutName=id;Reflow();};

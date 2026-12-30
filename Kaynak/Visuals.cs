@@ -153,7 +153,6 @@ partial class Kavis {
   }
   finally{pending=false;}
  }
- Border dockMusic;
  [StructLayout(LayoutKind.Sequential)]struct Mem {public uint size,used;public ulong a,b,c,d,e,f,g;}
  [DllImport("kernel32")]static extern bool GlobalMemoryStatusEx(ref Mem m);
  [DllImport("kernel32")]static extern bool GetSystemTimes(out long idle,out long kernel,out long user);

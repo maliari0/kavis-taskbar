@@ -69,7 +69,7 @@ partial class Kavis {
  bool capturing;
  async void Capture(){
   if(testing||capturing)return;
-  capturing=true;Fold();ClosePreview();if(dock!=null)dock.Hide();
+  capturing=true;Fold();ClosePreview();Each(()=>{if(dock!=null)dock.Hide();});
   try{
    await Task.Delay(240);uint seq=GetClipboardSequenceNumber();Run("ms-screenclip:");
    bool seen=false;int absent=0;
@@ -79,6 +79,6 @@ partial class Kavis {
     if(GetClipboardSequenceNumber()!=seq){try{if(Clipboard.ContainsImage())break;}catch(COMException){}}
     if(Snipping()){seen=true;absent=0;}else if(GetAsyncKeyState(1)>=0&&++absent>(seen?3:100))break;
    }
-  }catch(Exception ex){Fault(ex);}finally{capturing=false;if(!closing&&dock!=null){dock.Show();PositionDock();}}
+  }catch(Exception ex){Fault(ex);}finally{capturing=false;if(!closing)Each(()=>{if(dock!=null){dock.Show();PositionOne();}});}
  }
 }

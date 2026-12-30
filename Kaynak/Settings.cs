@@ -96,9 +96,9 @@ partial class Kavis {
    SelectRow("Akıcılık","Pilde en fazla 15 kare/sn.",d.fps,new[]{15,30,45,60},new[]{"15","30","45","60"},x=>{d.fps=x;UpdateLights();}));
  }
  void LayoutPrefs(){NormalizeParts();PartPrefs();
-  Heading("Dock düzeni");Desc("Dock üzerindeki ince çizgiyi yukarı veya aşağı sürükleyerek boyutu değiştirebilirsin.");
+  Heading("Dock düzeni");Desc("Dock üzerindeki ince çizgiyi yukarı veya aşağı sürükleyerek veya Dock üzerinde Ctrl + tekerlek ile boyutu değiştirebilirsin.");
   Card(SelectRow("Yerleşim","",d.twoRows?1:0,new[]{0,1},new[]{"Tek sıra","Çift sıra"},x=>d.twoRows=x==1,true),
-   RangeRow("Alt boşluk",d.gap,0,40,x=>d.gap=x),RangeRow("Pencere aralığı",d.pad,0,30,x=>d.pad=x),RangeRow("Simge boyutu",d.size,32,72,x=>d.size=x),RangeRow("Simge aralığı",d.spacing,2,24,x=>d.spacing=x),RangeRow("Köşe yarıçapı",d.radius,0,100,x=>d.radius=x));
+   RangeRow("Dock ölçeği (%)",d.dockScale,50,130,x=>d.dockScale=x),RangeRow("Alt boşluk",d.gap,0,40,x=>d.gap=x),RangeRow("Pencere aralığı",d.pad,0,30,x=>d.pad=x),RangeRow("Simge boyutu",d.size,32,72,x=>d.size=x),RangeRow("Simge aralığı",d.spacing,2,24,x=>d.spacing=x),RangeRow("Köşe yarıçapı",d.radius,0,100,x=>d.radius=x));
   Heading("Yüzey ve ışık");
   Card(SelectRow("Stil","",d.glass?1:0,new[]{0,1},new[]{"Klasik","Cam"},x=>d.glass=x==1,true),
    CheckRow("Gezen neon","",d.neon,()=>d.neon=!d.neon,true),CheckRow("Albüm parlaması","",d.albumGlow,()=>d.albumGlow=!d.albumGlow,true),CheckRow("Fareyi takip eden ışık","",d.cursorGlow,()=>d.cursorGlow=!d.cursorGlow,true));

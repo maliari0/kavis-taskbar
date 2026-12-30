@@ -45,7 +45,8 @@ partial class Kavis {
   keybd_event(91,0,0,UIntPtr.Zero);keybd_event(code,0,0,UIntPtr.Zero);keybd_event(code,0,2,UIntPtr.Zero);keybd_event(91,0,2,UIntPtr.Zero);
  }
  readonly System.Collections.Generic.Dictionary<string,string> unread=new System.Collections.Generic.Dictionary<string,string>();
- void ReadBadge(Group g){if(unread.Remove(g.key))Badge(g);}
+ void ReadBadge(Group g){if(unread.Remove(g.key))BadgeAll(g.key);}
+ void BadgeAll(string key){Each(()=>{foreach(var g in groups)if(g.key==key)Badge(g);});}
  void Badge(Group g){
   if(g.tile==null)return;var p=(Grid)g.tile.Child;
   if(p.Children.Count>2)p.Children.RemoveAt(2);
@@ -70,9 +71,9 @@ partial class Kavis {
   int mode=AlertMode(n.app);
   if(mode==3)return;
   if(!preview){
-  var target=groups.FirstOrDefault(x=>Simple(x.key)==Simple(n.app)||Simple(x.label)==Simple(n.app));
-  if(target==null){var hit=index.FirstOrDefault(x=>x.kind==1&&(x.match==Simple(n.app)||!String.IsNullOrEmpty(n.id)&&n.id==x.path));if(hit!=null)target=groups.FirstOrDefault(x=>x.path==hit.path||x.key==PinKey(hit.path));}
-  if(target!=null&&mode!=3){unread[target.key]=AppColor(n.app,n.id);Badge(target);}
+  var all=Views.SelectMany(v=>v.groups).ToList();var target=all.FirstOrDefault(x=>Simple(x.key)==Simple(n.app)||Simple(x.label)==Simple(n.app));
+  if(target==null){var hit=index.FirstOrDefault(x=>x.kind==1&&(x.match==Simple(n.app)||!String.IsNullOrEmpty(n.id)&&n.id==x.path));if(hit!=null)target=all.FirstOrDefault(x=>x.path==hit.path||x.key==PinKey(hit.path));}
+  if(target!=null&&mode!=3){unread[target.key]=AppColor(n.app,n.id);BadgeAll(target.key);}
   }
   bool edge=mode==0||mode==2;
   if(HasNotch&&nc.delivery!=1){

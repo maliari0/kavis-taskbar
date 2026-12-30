@@ -15,7 +15,7 @@ partial class Kavis {
   public ImageSource art;
   public Grid wave;
  }
- PlayerView smallPlayer,largePlayer,settingsPlayer;
+ PlayerView largePlayer,settingsPlayer;
  FrameworkElement SettingsPlayer(){var other=smallPlayer;var item=Player(true);settingsPlayer=smallPlayer;smallPlayer=other;return (FrameworkElement)item;}
  bool sending;int mediaStamp;
  DateTime protect;
@@ -58,7 +58,7 @@ partial class Kavis {
   v.progress.Width=Math.Max(0,Math.Min(1,music.progress))*(v.width-2);
   PlaySymbol(v,music.playing,animate);
  }
- void RefreshMusic(){PaintMusic(largePlayer,true);PaintMusic(smallPlayer,true);PaintMusic(settingsPlayer,true);}
+ void RefreshMusic(){PaintMusic(largePlayer,true);Each(()=>PaintMusic(smallPlayer,true));PaintMusic(settingsPlayer,true);}
  void TogglePlayback(){Playback(179);}
  async void Playback(byte key){
   if(sending||closing)return;

@@ -180,13 +180,14 @@ partial class Kavis {
   var close=Circle("\uE711",w.Close,"Kapat",22);
   var grip=Symbol("\uE76F",14,muted);grip.Cursor=Cursors.SizeAll;grip.MouseLeftButtonDown+=delegate{w.DragMove();};
   w.Content=Glass(Row(grip,Col(widgetLine,widgetNext),close),20,12,"#E0292A38","#E00E101B");
-  w.Closed+=delegate{lyricWidget=null;};w.Show();w.UpdateLayout();w.Top=area.Height*.68;w.Left=(area.Width-w.ActualWidth)/2;TickLyrics();
+  w.Closed+=delegate{lyricWidget=null;};w.Show();w.UpdateLayout();w.Top=mainArea.Height*.68;w.Left=(mainArea.Width-w.ActualWidth)/2;TickLyrics();
  }
  void MediaPanel(){
-  if(dockPress&&player!=null&&player.IsVisible){player.Hide();return;}
+  AimAtCursor();
+  if(Again("player")||dockPress&&player!=null&&player.IsVisible){if(player!=null)player.Hide();return;}
   ClosePreview();if(open)Fold();
   if(player==null){
-   var w=new Window();player=w;StyleWindow(w);w.Title="Kavis • Şimdi çalıyor";w.Deactivated+=delegate{if(!testing&&!dialog&&!closing&&w.IsVisible)w.Hide();};
+   var w=new Window();player=w;StyleWindow(w);w.Title="Kavis • Şimdi çalıyor";w.Deactivated+=delegate{if(!testing&&!dialog&&!closing&&w.IsVisible){LostPanel("player");w.Hide();}};
    ManagePanel(w);w.Closing+=(o,e)=>{if(!closing&&w!=releasing){e.Cancel=true;w.Hide();}};
    w.PreviewKeyDown+=(o,e)=>{if(e.Key==Key.Escape)w.Hide();};
    playerStatus=Txt("",12,soft);
@@ -220,6 +221,6 @@ partial class Kavis {
    playerFrame=Glass(Col(nav,row,Row(musicSide,Line(289),part)),29,22,"#FC292D46","#FD11121B");w.Content=playerFrame;
   }
   double ratio=Math.Min(1,Math.Min((area.Width-36)/710,(area.Height-64)/485));playerFrame.LayoutTransform=new ScaleTransform(ratio,ratio);
-  player.Show();RefreshPanel();player.UpdateLayout();player.Left=PopupX(player.ActualWidth);player.Top=Math.Max(8,(dockPress&&dock!=null?dock.Top:area.Height*.77)-player.ActualHeight-9);player.Activate();
+  player.Show();RefreshPanel();player.UpdateLayout();player.Left=PopupX(player.ActualWidth);player.Top=Math.Max(area.Top+8,(dockPress&&dock!=null?dock.Top:area.Top+area.Height*.77)-player.ActualHeight-9);player.Activate();
  }
 }

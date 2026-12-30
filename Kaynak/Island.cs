@@ -23,6 +23,7 @@ partial class Kavis {
   }catch{}finally{if(dev!=null)Marshal.ReleaseComObject(dev);if(devices!=null)Marshal.ReleaseComObject(devices);}
  }
  void Peaks(){
+  if(benchLevel!=null){var v=benchLevel();FeedLevels(v[0],v[1],v[2]);return;}
   if(fft!=null&&fft.ready)FeedLevels(fft.low,fft.mid,fft.high);
   else{
    if((DateTime.UtcNow-lastMeter).TotalSeconds>10)MeterConnect();

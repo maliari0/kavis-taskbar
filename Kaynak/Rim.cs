@@ -90,11 +90,11 @@ partial class Kavis {
   if(kit==null)kit=new PaintKit();
   double bass=sample?.61:this.bass,vocals=sample?.68:this.vocals,treble=sample?.55:this.treble,kick=sample?.28:this.kick,turn=sample?9:this.turn;
   kit.clip.Rect=new Rect(0,0,length,depth);
-  if(edge==2&&!sample&&rimPrimary&&dock!=null&&dock.IsVisible&&!hiddenFull&&!collapsed){
+  var dock=mainView.dock;if(edge==2&&!sample&&rimPrimary&&dock!=null&&dock.IsVisible&&!hiddenFull&&!mainView.collapsed){
    var surface=(FrameworkElement)dock.Content;
    var p=surface.TranslatePoint(new Point(),dock);
    double scale=surface.ActualWidth>0?(surface.TranslatePoint(new Point(surface.ActualWidth,0),dock).X-p.X)/surface.ActualWidth:1;
-   kit.cut.Rect=DockCut(length,area.Height,dock.Left+p.X,dock.Top+p.Y,surface.ActualWidth*scale,surface.ActualHeight*scale);
+   kit.cut.Rect=DockCut(length,mainArea.Height,dock.Left+p.X,dock.Top+p.Y,surface.ActualWidth*scale,surface.ActualHeight*scale);
    kit.cut.RadiusX=kit.cut.RadiusY=d.radius*scale;
    if(kit.clipped==null)kit.clipped=new CombinedGeometry(GeometryCombineMode.Exclude,kit.clip,kit.cut);
    g.PushClip(kit.clipped);
@@ -210,7 +210,7 @@ partial class Kavis {
   bool lamp=studio&&(!hiddenFull||d.keepStudio);
   if(closing||(!lamp&&(hiddenFull||(!AlertActive&&(!lights||d.show==6))))){CloseRims();return;}
   if(rims.Count>0&&(rims[0].Content is Rim)==(lamp&&lampFull))CloseRims();
-  double x=0,y=0,w=area.Width,h=area.Height;
+  double x=0,y=0,w=mainArea.Width,h=mainArea.Height;
   rimPrimary=true;
   if(lamp){
    if(monitor<0||monitor>=F.Screen.AllScreens.Length)monitor=0;
@@ -290,7 +290,7 @@ partial class Kavis {
   if(AlertActive||lights&&Math.Max(previous,Math.Max(bass,Math.Max(vocals,treble)))>.007)RedrawRims();
  }
  void UpdateLights(){
-  if(lightButton!=null)lightButton.Background=lights?Fade("#B8367993","#C865328C",30):B("#382D3E6B");
+  Each(()=>{if(lightButton!=null)lightButton.Background=lights?Fade("#B8367993","#C865328C",30):B("#382D3E6B");});
   if(glowTimer==null){glowTimer=new DispatcherTimer(DispatcherPriority.Background);glowTimer.Tick+=delegate{PaintFrame();};}
   glowTimer.Stop();
   if(lightWindow!=null&&(!lights||hiddenFull||closing||d.show!=6)){lightWindow.Close();lightWindow=null;halo=null;}

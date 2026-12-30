@@ -59,7 +59,8 @@ partial class Kavis {
   return list.GroupBy(x=>x.path,StringComparer.OrdinalIgnoreCase).Select(g=>g.First()).GroupBy(x=>x.title,StringComparer.CurrentCultureIgnoreCase).Select(g=>g.First()).ToList();
  }
  void AppMenu(){
-  if(board!=null&&board.IsVisible){board.Hide();return;}
+  AimAtCursor();
+  if(Again("board")||board!=null&&board.IsVisible){if(board!=null)board.Hide();return;}
   if(finder!=null&&finder.IsVisible)finder.Hide();
   if(open)Fold();ClosePreview();if(player!=null&&player.IsVisible)player.Hide();
   if(board==null){
@@ -83,7 +84,7 @@ partial class Kavis {
    var p=Col(heading,field,boardTags,boardScroll,new Border{Height=1,Margin=new Thickness(0,0,0,12),Background=B("#1EFFFFFF")},footer);p.Width=842;
    var r=Glass(p,30,24,"#F32D3552","#F911131D");r.Margin=new Thickness(0);var grad=Fade("#F32C364E","#FB11131D",68);grad.GradientStops.Add(new GradientStop(C("#F41E2032"),.56));r.Background=grad;w.Content=r;
    ManagePanel(w);w.Closing+=(o,e)=>{if(!closing&&w!=releasing){e.Cancel=true;w.Hide();}};
-   w.Deactivated+=delegate{if(!testing&&!closing&&w.IsVisible&&movingApp==null&&!boardMenu)w.Hide();};
+   w.Deactivated+=delegate{if(!testing&&!closing&&w.IsVisible&&movingApp==null&&!boardMenu){LostPanel("board");w.Hide();}};
    w.PreviewKeyDown+=(o,e)=>{
     if(delay.IsEnabled&&(e.Key==Key.Enter||e.Key==Key.Down||e.Key==Key.Up)){delay.Stop();PaintBoard();}
     if(e.OriginalSource is TextBox&&e.OriginalSource!=boardInput&&e.Key!=Key.Escape)return;
@@ -101,9 +102,9 @@ partial class Kavis {
   var frame=(FrameworkElement)board.Content;var scale=Math.Min(1,Math.Min((area.Width-32)/900,(area.Height-(d.dock&&!d.auto?Math.Min(180,area.Height*.22):35))/636));
   frame.LayoutTransform=new ScaleTransform(scale,scale);
   board.Show();board.UpdateLayout();
-  board.Left=Math.Round(dockPress?PopupX(board.ActualWidth):(area.Width-board.ActualWidth)/2);
-  double bottom=dock!=null&&!collapsed&&dock.Top>board.ActualHeight?dock.Top-10:area.Height-16;
-  board.Top=Math.Max(4,Math.Round(bottom-board.ActualHeight));
+  board.Left=Math.Round(dockPress?PopupX(board.ActualWidth):area.Left+(area.Width-board.ActualWidth)/2);
+  double bottom=dock!=null&&!collapsed&&dock.Top-area.Top>board.ActualHeight?dock.Top-10:area.Bottom-16;
+  board.Top=Math.Max(area.Top+4,Math.Round(bottom-board.ActualHeight));
   board.Activate();Keyboard.Focus(boardInput);
   if(d.motion&&!testing){
    frame.BeginAnimation(OpacityProperty,new DoubleAnimation(.15,1,TimeSpan.FromMilliseconds(165)));

@@ -99,7 +99,7 @@ partial class Kavis {
   overflowWasVisible=false;trayUntil=DateTime.UtcNow.AddSeconds(14);ClosePreview();
   var h=FindWindow("Shell_TrayWnd",null);if(h==IntPtr.Zero){trayUntil=DateTime.MinValue;return;}
   if(ownedTray==h)ShowWindowAsync(h,4);
-  if(dock!=null)PositionDock();
+  PositionDock();
   await Task.Delay(250);if(closing||!Peeking)return;
   bool opened=await Task.Run(()=>{
    try{

@@ -85,17 +85,17 @@ partial class Kavis {
   if(cleaning||testing||!open||page!=8||cleanAction==null||!cleanAction.IsEnabled)return;
   var paths=CleanList().Where(EnabledClean).ToArray();
   if(paths.Length==0)return;
-  cleaning=true;StartSpin();var time=Stopwatch.StartNew();long amount=0;
+  cleaning=true;Each(StartSpin);var time=Stopwatch.StartNew();long amount=0;
   try{
    Draw();
    amount=await Task.Run(()=>paths.Sum(p=>FolderBytes(p,false,()=>closing)));
    if(time.ElapsedMilliseconds<800)await Task.Delay(800-(int)time.ElapsedMilliseconds);
   }catch(Exception e){Fault(e);}
-  finally{cleaning=false;if(spin!=null)spin.BeginAnimation(RotateTransform.AngleProperty,null);}
+  finally{cleaning=false;Each(()=>{if(spin!=null)spin.BeginAnimation(RotateTransform.AngleProperty,null);});}
   if(closing)return;lastClean=Amount(amount)+" temizlendi";cleanedAt=DateTime.UtcNow;
-  if(cleanText!=null)cleanText.Text=Amount(amount);
+  Each(()=>{if(cleanText!=null)cleanText.Text=Amount(amount);});
   if(open&&page==8)Draw();
-  await Task.Delay(5000);if(!cleaning&&cleanText!=null)cleanText.Text="Temizle";
+  await Task.Delay(5000);if(!cleaning)Each(()=>{if(cleanText!=null)cleanText.Text="Temizle";});
  }
  async void MemoryPage(){
   int stamp=cleanGeneration;

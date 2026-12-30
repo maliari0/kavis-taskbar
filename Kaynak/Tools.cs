@@ -39,17 +39,16 @@ partial class Kavis {
   else if(label.Contains("ışık")||label.Contains("Işık"))glyph="\uE945";
   else if(label.Contains("raf"))glyph="\uE8B7";
   else if(label.Contains("Ara"))glyph="\uE721";else if(label.Contains("araç"))glyph="\uE9E9";
-  else if(label=="Uygulamalar")glyph="\uECAA";else if(label.Contains("ayar"))glyph="\uE713";
+  else if(label=="Uygulamalar")glyph="\uECAA";else if(label=="Açık pencereler")glyph="\uE7C4";else if(label.Contains("ayar"))glyph="\uE713";
   else if(label.Contains("Windows"))glyph="\uE72C";else if(label.Contains("Görev"))glyph="\uE9D9";
-  else if(label.Contains("çık"))glyph="\uE7E8";
+  else if(label.EndsWith("çıkar"))glyph="\uE738";else if(label.EndsWith("çık"))glyph="\uE7E8";
   var name=T(label,13);name.MaxWidth=305;name.Margin=new Thickness(12,0,4,0);
-  var row=Row(Symbol(glyph,14,label.Contains("çık")?"#FF99A0":ice),name);row.HorizontalAlignment=HorizontalAlignment.Left;
+  var row=Row(Symbol(glyph,14,label.EndsWith("çık")?"#FF99A0":ice),name);row.HorizontalAlignment=HorizontalAlignment.Left;
   return row;
  }
  string[] toolsNames={"Işıklar","Dosya rafı","Su","Arama","Takvim","Odak","Denetim","Bağlantılar","Görevler","Notlar","Teleprompter","Bildirimler","Temizle"};
  string[] signs={"\uE945","\uE8B7","\uE9CA","\uE721","\uE787","\uE916","\uE767","\uE701","\uE73A","\uE70F","\uE8BD","\uEA8F","\uE894"};
  string[] shades={"#C89EFF","#7DD6FF","#65C4FF","#93B6FF","#FDA7AF","#AFA2FF","#6EE2BF","#8BB9FF","#9AEBA4","#F8C283","#FFA7E4","#FFDC7E","#7FEAD4"};
- TextBlock shelfCount,waterCount,focusCount;
  void ToolAction(int id){
   switch(id){
    case 0:FlipLights();break;
@@ -66,7 +65,8 @@ partial class Kavis {
    case 11:ShowPrefs(4);break;
   }
  }
- void TrackLabels(){
+ void TrackLabels(){Each(TrackHere);}
+ void TrackHere(){
   if(shelfCount!=null)shelfCount.Text=d.files.Count==0?"Raf":"Raf · "+d.files.Count;
   if(waterCount!=null)waterCount.Text=(d.water*.25).ToString("0.##",tr)+" L";
   if(focusCount!=null)focusCount.Text=Duration();
@@ -103,15 +103,18 @@ partial class Kavis {
  StackPanel[] DockTools(double available,bool stacked,int step){
   var blocks=Enumerable.Range(0,6).Select(i=>Row()).ToArray();var line=blocks[3];
   lightButton=null;shelfCount=waterCount=focusCount=null;
-  if(!d.modules)return blocks;
+  if(!Enumerable.Range(0,4).Any(Shown))return blocks;
   var strip=Row();strip.VerticalAlignment=VerticalAlignment.Center;
-  if(d.dotTime){
+  if(Shown(0)){
    clockHost=Module(null,()=>Go(6),"Takvim");clockHost.MouseRightButtonUp+=(o,e)=>{e.Handled=true;ShowPrefs(9);};clockHost.Width=clockWidth+12;blocks[0].Children.Add(clockHost);PaintClock();
   }
-  if(d.dockSong)blocks[1].Children.Add(dockMusic=Module(Player(true),MediaPanel,"Oynatıcı ve şarkı sözleri"));
-  if(d.toolBlock&&d.dockEnergy)strip.Children.Add(energy=Module(null,()=>Go(0),"Pil"));
-  if(d.dockStats)blocks[2].Children.Add(stats=Module(Stats(),()=>Go(8),"Bellek kullanımı"));
-  if(d.toolBlock)foreach(int k in d.tools)strip.Children.Add(ToolButton(k));
+  if(Shown(1)){
+   var box=dockMusic=Module(Player(true),MediaPanel,"Oynatıcı ve şarkı sözleri • Tekerlekle sesini ayarla");blocks[1].Children.Add(box);
+   box.MouseWheel+=(o,e)=>{e.Handled=true;PlayerWheel(box,e.Delta);};
+  }
+  if(Shown(3)&&d.dockEnergy)strip.Children.Add(energy=Module(null,()=>Go(0),"Pil"));
+  if(Shown(2))blocks[2].Children.Add(stats=Module(Stats(),()=>Go(8),"Bellek kullanımı"));
+  if(Shown(3))foreach(int k in d.tools)strip.Children.Add(ToolButton(k));
   if(editing||d.flow.Count>0){blocks[3]=strip;TrackLabels();return blocks;}
   if(strip.Children.Count==0)return blocks;
   TrackLabels();

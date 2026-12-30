@@ -80,7 +80,7 @@ partial class Kavis {
   string root=LocalFolder(path);if(root==null)return 0;
   return Sweep(root,temp||TempRoots().Any(t=>Within(root,t)||Within(t,root))?DateTime.UtcNow.AddDays(-1):DateTime.MaxValue,false,previewOnly,cancel);
  }
- bool cleaning;TextBlock cleanText;RotateTransform spin;
+ bool cleaning;
  void BindClean(Border b,FrameworkElement ico,TextBlock text){
   cleanText=text;ico.RenderTransformOrigin=new Point(.5,.5);ico.RenderTransform=spin=new RotateTransform();
   if(cleaning)StartSpin();

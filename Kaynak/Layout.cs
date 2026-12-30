@@ -11,9 +11,8 @@ using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 partial class Kavis {
- double anchor=-1;
  bool dockPress;
- double PopupX(double width){return Math.Max(5,Math.Min(area.Width-width-5,(anchor>=0?anchor:area.Width/2)-width/2));}
+ double PopupX(double width){return Math.Max(area.Left+5,Math.Min(area.Right-width-5,(double.IsNaN(anchor)?area.Left+area.Width/2:anchor)-width/2));}
  void DismissCompanions(){
   if(player!=null&&player.IsVisible&&!dialog)player.Hide();
   if(finder!=null&&finder.IsVisible)finder.Hide();
@@ -23,12 +22,12 @@ partial class Kavis {
   return Math.Max(32,Math.Min(72,start+(int)Math.Round(movement/2)));
  }
  bool resizing;
- int gripCount,originY,originSize;
+ int originY,originSize;
  double gripScale=1;
  void ApplyDrag(int screenY){
-  int next=DragSize(originSize,(originY-screenY)/gripScale);
-  if(d.size==next)return;
-  d.size=next;BuildDock();
+  int next=DragScale(originSize,(originY-screenY)/gripScale);
+  if(ScaleHere==next)return;
+  ScaleHere=next;BuildDock();
  }
  void FinishDrag(Window w){
   if(!resizing)return;
@@ -44,7 +43,7 @@ partial class Kavis {
   grip.MouseLeave+=delegate{mark.Background=B("#27FFFFFF");};
   grip.PreviewMouseLeftButtonDown+=(o,e)=>{
    if(dock==null||!dock.CaptureMouse())return;
-   e.Handled=true;resizing=true;ClosePreview();originY=System.Windows.Forms.Cursor.Position.Y;originSize=d.size;
+   e.Handled=true;resizing=true;ClosePreview();originY=System.Windows.Forms.Cursor.Position.Y;originSize=ScaleHere;
    gripScale=PresentationSource.FromVisual(dock).CompositionTarget.TransformToDevice.M22;
    dock.Cursor=Cursors.SizeNS;dock.ForceCursor=true;
   };
@@ -53,22 +52,22 @@ partial class Kavis {
  void InstallClicks(Window w){
   w.LostMouseCapture+=delegate{if(resizing&&!w.IsMouseCaptured)FinishDrag(w);};
   w.PreviewMouseMove+=(o,e)=>{if(resizing){if(e.LeftButton==MouseButtonState.Released)FinishDrag(w);else ApplyDrag(System.Windows.Forms.Cursor.Position.Y);e.Handled=true;}};
+  w.PreviewMouseLeftButtonDown+=delegate{PressDown();};
   w.PreviewMouseLeftButtonUp+=(o,e)=>{
    if(resizing){ApplyDrag(System.Windows.Forms.Cursor.Position.Y);FinishDrag(w);e.Handled=true;return;}
-   anchor=w.Left+e.GetPosition(w).X;dockPress=true;
-   Dispatcher.BeginInvoke(new Action(()=>dockPress=false),DispatcherPriority.Input);
+   anchor=w.Left+e.GetPosition(w).X;PressUp();
+   Dispatcher.BeginInvoke(new Action(()=>{dockPress=false;pressKey=null;}),DispatcherPriority.Input);
   };
  }
  double ReservedHeight(){
   if(dock==null)return 0;
-  return Math.Max(1,dock.ActualHeight-(DoubleRow?2:Math.Ceiling(d.size*.46))+d.gap+d.pad);
+  return Math.Max(1,dock.ActualHeight-(DoubleRow?2:Headroom)+d.gap+d.pad);
  }
  static int ReserveTop(int bottom,int edge,int height,bool hidden){
   return hidden?Math.Min(edge,bottom-height):edge-height;
  }
  string[] clockNames={"Dot Matrix","Sade","İnce","Kalın","Analog","Tarihli","İki satır","Neon","Flip","LCD"};
  static string[] fonts={"Segoe UI","Consolas","Bahnschrift"};
- Border clockHost;string oldClock="";
  double clockWidth{get{return d.clockFace==4?52:d.clockFace==5?205:d.second?152:115;}}
  class Dial:FrameworkElement{
   public DateTime now;public Brush ink;public bool seconds;
@@ -107,7 +106,6 @@ partial class Kavis {
   if(oldClock!=""&&d.clockFace==8&&d.motion){var rot=new ScaleTransform(1,.2);item.RenderTransformOrigin=new Point(.5,.5);item.RenderTransform=rot;rot.BeginAnimation(ScaleTransform.ScaleYProperty,new DoubleAnimation(1,TimeSpan.FromMilliseconds(220)));}
   oldClock=key;
  }
- readonly List<Border> plates=new List<Border>();
  void Deck(Border panel){
   plates.Add(panel);panel.CornerRadius=new CornerRadius(d.radius);
   if(d.glass){
@@ -115,11 +113,14 @@ partial class Kavis {
    panel.BorderBrush=Fade("#DAFFFFFF","#456D88AC",47);
   }
   if(!String.IsNullOrEmpty(d.dockColor))try{panel.Background=Fade(d.dockColor,d.glass?"#77182236":"#EF141821",85);}catch{}
+  WallDeck(panel);
   var surfaceBrush=panel.Background.Clone();surfaceBrush.Opacity=Math.Max(.1,Math.Min(1,d.surfaceOpacity/100d));panel.Background=surfaceBrush;
+  if(WallOn&&view.wall.HasValue)view.wallStops=((LinearGradientBrush)surfaceBrush).GradientStops;
+  var stops=view.wallStops;
   panel.MouseMove+=(o,e)=>{
    if(!d.cursorGlow||hiddenFull)return;
    double x=Math.Max(0,Math.Min(1,e.GetPosition(panel).X/Math.Max(1,panel.ActualWidth)));
-   var brush=new RadialGradientBrush(C("#BF7C90C2"),C(d.glass?"#AF354360":"#EA242634")){Center=new Point(x,.45),GradientOrigin=new Point(x,.45),RadiusX=Math.Min(.5,154/panel.ActualWidth),RadiusY=1.3};brush.Opacity=surfaceBrush.Opacity;panel.Background=brush;
+   var brush=new RadialGradientBrush(C("#BF7C90C2"),stops!=null?stops[1].Color:C(d.glass?"#AF354360":"#EA242634")){Center=new Point(x,.45),GradientOrigin=new Point(x,.45),RadiusX=Math.Min(.5,154/panel.ActualWidth),RadiusY=1.3};brush.Opacity=surfaceBrush.Opacity;panel.Background=brush;
   };
   var original=panel.Background;panel.MouseLeave+=delegate{panel.Background=original;};
   if(d.neon&&!hiddenFull){

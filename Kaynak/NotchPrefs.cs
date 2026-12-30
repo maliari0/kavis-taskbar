@@ -28,7 +28,7 @@ partial class Kavis {
   if(k==0){
    var skin=json.Deserialize<CrestConfig>(s);if(skin==null)return;
    if(!undo){skin.enabled=nc.enabled;skin.effects=nc.effects;skin.delivery=nc.delivery;skin.seconds=nc.seconds;
-   skin.middle=nc.middle;skin.hover=nc.hover;skin.full=nc.full;skin.lowPower=nc.lowPower;
+   skin.middle=nc.middle;skin.hover=nc.hover;skin.full=nc.full;skin.lowPower=nc.lowPower;skin.pace=nc.pace;
    skin.react=nc.react;skin.lit=nc.lit;skin.wave=nc.wave;
    skin.gain=nc.gain;skin.lowGain=nc.lowGain;skin.midGain=nc.midGain;skin.highGain=nc.highGain;}
    d.notch=skin;NotchStart();
@@ -97,7 +97,8 @@ partial class Kavis {
     NS("Köşe yarıçapı",nc.radius,0,48,v=>nc.radius=v),NS("Saydamlık",100-nc.opacity,0,88,v=>nc.opacity=100-v),
     NS("Geçiş süresi • ms",nc.speed,0,600,v=>nc.speed=v));
    Card(NB("İmleçle büyüt",nc.hover,()=>{nc.hover=!nc.hover;peekLive=false;}),NB("Orta tıkla Revolver",nc.middle,()=>nc.middle=!nc.middle),
-    NB("Tam ekranda gizle",nc.full,()=>nc.full=!nc.full),NB("Pilde kare hızını azalt",nc.lowPower,()=>nc.lowPower=!nc.lowPower));
+    NB("Tam ekranda gizle",nc.full,()=>nc.full=!nc.full),NB("Pilde kare hızını azalt",nc.lowPower,()=>nc.lowPower=!nc.lowPower),
+    NL("Akıcılık",new[]{"Tasarruflu","Dengeli","En akıcı"},nc.pace,v=>nc.pace=v));
   }else if(notchTab==1){
    Card(NB("Çentik ışıkları",nc.lit,()=>nc.lit=!nc.lit),NL("Efekt",fxNames,nc.mode,v=>nc.mode=v),
     NB("Müziğe tepki ver",nc.react,()=>nc.react=!nc.react),NB("Albüm kapağından renk al",nc.album,()=>nc.album=!nc.album),

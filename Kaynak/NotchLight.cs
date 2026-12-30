@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 using F=System.Windows.Forms;
 
 public class CrestConfig {
- public int motion=28,smoke=65,particles=58,dot=42,fade=880,lowGain=100,midGain=100,highGain=100;
+ public int pace=1,motion=28,smoke=65,particles=58,dot=42,fade=880,lowGain=100,midGain=100,highGain=100;
  public bool wave=true,artGlow=true;
  public bool live=true,reverse,showDate=true,showTime=true;
  public bool enabled,hover=true,full=true,lowPower=true,middle=true,stack,react=true,lit=true,album,cycling,volume=true,brightness=true,bluetooth;
@@ -73,8 +73,24 @@ partial class Kavis {
   readonly StreamGeometry[] silk=Enumerable.Range(0,12).Select(x=>new StreamGeometry()).ToArray();
   readonly Pen[] silkInk=Enumerable.Range(0,12).Select(x=>new Pen(new SolidColorBrush(),1)).ToArray();
   void Cloud(DrawingContext g,int ink,double x,double y,double rx,double ry,double amount){
-   if(amount<=0)return;g.PushOpacity(Math.Min(1,amount));g.DrawEllipse(haze[ink],null,new Point(x,y),rx,ry);g.Pop();
+   int step=Step(amount);if(step==0)return;
+   if(config.cycling){g.PushOpacity(Math.Min(1,amount));g.DrawEllipse(haze[ink],null,new Point(x,y),rx,ry);g.Pop();return;}
+   var b=mist[ink,step];
+   if(b==null){Color c=tones[ink].Color,end=c;c.A=(byte)(step*255/Steps);end.A=0;b=mist[ink,step]=new RadialGradientBrush(c,end);b.Freeze();}
+   g.DrawEllipse(b,null,new Point(x,y),rx,ry);
   }
+  void Dot(DrawingContext g,int ink,double x,double y,double r,double amount){
+   int step=Step(amount);if(step==0)return;
+   if(config.cycling){g.PushOpacity(Math.Min(1,amount));g.DrawEllipse(tones[ink],null,new Point(x,y),r,r);g.Pop();return;}
+   var b=specks[ink,step];
+   if(b==null){Color c=tones[ink].Color;c.A=(byte)(step*255/Steps);b=specks[ink,step]=new SolidColorBrush(c);b.Freeze();}
+   g.DrawEllipse(b,null,new Point(x,y),r,r);
+  }
+  // Every PushOpacity costs WPF an extra off-screen layer; ready-made translucent brushes do not.
+  const int Steps=85;
+  readonly RadialGradientBrush[,] mist=new RadialGradientBrush[12,Steps+1];
+  readonly SolidColorBrush[,] specks=new SolidColorBrush[12,Steps+1];
+  static int Step(double amount){return (int)(Math.Max(0,Math.Min(1,amount))*Steps+.5);}
   void Atmosphere(DrawingContext g,double l,double w,double y,double h){
    double soft=config.mist*.01,move=config.motion*.01, density=config.smoke*.01;
    double baseY=y+Math.Min(21,h*.49),rise=config.spread, t=phase;
@@ -150,7 +166,7 @@ partial class Kavis {
       double r=(.4+Noise(id+5)*1.56)*(.42+config.dot*.015)*(1-.54*q)*(mode==21?.68:1);
       int color=(k+side*4+shot.seed)%12;
       Cloud(g,color,x,yy,r*(4+soft*4),r*(4+soft*4),alpha*.54);
-      g.PushOpacity(alpha*(.85-.31*soft));g.DrawEllipse(tones[color],null,new Point(x,yy),r,r);g.Pop();
+      Dot(g,color,x,yy,r,alpha*(.85-.31*soft));
      }
     }
    }
@@ -182,7 +198,12 @@ partial class Kavis {
    }
    for(int i=0;i<11;i++)halo[i]=new Pen(band,1);
   }
+  public static int Frames;public static long Cost;public static readonly System.Collections.Generic.List<long> Stamps=new System.Collections.Generic.List<long>();
   protected override void OnRender(DrawingContext g){
+   long begin=Stopwatch.GetTimestamp();Draw(g);
+   if(Kavis.benchLevel!=null){Frames++;Stamps.Add(begin);Cost+=Stopwatch.GetTimestamp()-begin;}
+  }
+  void Draw(DrawingContext g){
    var n=config;if(n==null||amp<.005||ActualWidth<=inset*2+1||ActualHeight<=top+depth)return;
    double w=ActualWidth-inset*2,h=ActualHeight-depth-top,l=inset,y=top,t=phase;
    var box=new Rect(l,y,w,h);double r=Math.Min(h*.5,n.radius);
@@ -190,6 +211,7 @@ partial class Kavis {
    lastA=n.color;lastB=n.second;lastTint=tint;lastMode=mode;lastStroke=n.stroke;wasCycling=n.cycling;
    Color a=C(tint??n.color),b=tint!=null?Blend(a,Colors.White,.22):C(n.second);
    if(mode==20&&tint==null){a=C("#FFAA50");b=C("#FF542C");}
+   Array.Clear(mist,0,mist.Length);Array.Clear(specks,0,specks.Length);
    for(int i=0;i<7;i++)stops[i].Color=mode==7&&tint==null?rainbow[i]:Blend(a,b,.5-.5*Math.Cos(i*Math.PI*2/3+(n.cycling?t:0)));
    swivel.Angle=n.cycling?t*30:0;
    for(int i=0;i<12;i++){

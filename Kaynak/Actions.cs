@@ -16,18 +16,19 @@ partial class Kavis {
 
  bool Confirm(string prompt){return MessageBox.Show(prompt,"Kavis",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes;}
  bool quickOpen;
- void Quick(FrameworkElement target,Action<Action<string,Action>> fill){
+ void Quick(FrameworkElement target,Action<Action<string,Action>> fill,string key=null){
   var menu=new ContextMenu{PlacementTarget=target,Placement=System.Windows.Controls.Primitives.PlacementMode.MousePoint};
   MenuLook(menu);fill((label,fn)=>{var m=new MenuItem{Header=MenuTitle(label),Padding=new Thickness(8,5,8,5)};m.Click+=delegate{Safe(fn);};menu.Items.Add(m);});
-  quickOpen=true;menu.Closed+=delegate{quickOpen=false;};menu.IsOpen=true;
+  if(key!=null)TrackMenu(menu,key);quickOpen=true;menu.Closed+=delegate{quickOpen=false;};menu.IsOpen=true;
  }
  void PowerMenu(Border b){
+  if(Again("power"))return;
   Quick(b,add=>{
    add("Kapat",()=>{if(Confirm("Bilgisayar kapatılsın mı?"))Process.Start(Sys("shutdown"),"/s /t 0");});
    add("Yeniden başlat",()=>{if(Confirm("Bilgisayar yeniden başlatılsın mı?"))Process.Start(Sys("shutdown"),"/r /t 0");});
    add("Uyku",()=>F.Application.SetSuspendState(F.PowerState.Suspend,false,false));
    add("Kilitle",()=>LockWorkStation());
-  });
+  },"power");
  }
  void LocationOf(string path){Process.Start(Explorer,"/select,\""+path+"\"");}
  void AppActions(Action<string,Action> add,string path){
@@ -65,13 +66,14 @@ partial class Kavis {
   });
  }
  const string appDrag="Kavis.AppIndex";
+ DockView dragFrom;
  void DragSource(FrameworkElement b,string format,int id){
   Point? start=null;
   b.PreviewMouseLeftButtonDown+=(s,e)=>start=e.GetPosition(b);
   b.PreviewMouseLeftButtonUp+=delegate{start=null;};
   b.MouseMove+=(s,e)=>{
    if(!start.HasValue||e.LeftButton!=MouseButtonState.Pressed||(e.GetPosition(b)-start.Value).Length<7)return;
-   start=null;ClosePreview();DragDrop.DoDragDrop(b,new DataObject(format,id),DragDropEffects.Move);
+   start=null;ClosePreview();dragFrom=view;DragDrop.DoDragDrop(b,new DataObject(format,id),DragDropEffects.Move);
   };
   b.AllowDrop=true;
  }
@@ -88,9 +90,11 @@ partial class Kavis {
   };
   b.Drop+=(s,e)=>{
    timer.Stop();if(!e.Data.GetDataPresent(appDrag))return;e.Handled=true;
-   int a=(int)e.Data.GetData(appDrag),z=groups.IndexOf(group);if(a<0||a>=groups.Count||z<0)return;
+   int a=(int)e.Data.GetData(appDrag),z=groups.IndexOf(group);
+   if(dragFrom!=null&&dragFrom!=view){string from=a>=0&&a<dragFrom.groups.Count?dragFrom.groups[a].key:"";a=groups.FindIndex(g=>g.key==from);}
+   if(a<0||a>=groups.Count||z<0)return;
    var keys=groups.Select(g=>g.key).ToList();var key=keys[a];keys.RemoveAt(a);keys.Insert(z,key);
-   d.appOrder=keys;if(d.flow.Count>0){string moved="app:"+key,at="app:"+group.key;if(!d.flow.Contains(at))d.flow=sequence.ToList();d.flow.Remove(moved);int i=d.flow.IndexOf(at);if(i>=0)d.flow.Insert(i+(a<z?1:0),moved);else d.flow.Add(moved);}Save();UpdateWindows(wins,true);
+   d.appOrder=keys.Concat(d.appOrder.Except(keys)).ToList();if(d.flow.Count>0){string moved="app:"+key,at="app:"+group.key;if(!d.flow.Contains(at))d.flow=sequence.ToList();d.flow.Remove(moved);int i=d.flow.IndexOf(at);if(i>=0)d.flow.Insert(i+(a<z?1:0),moved);else d.flow.Add(moved);}Save();UpdateWindows(wins,true);
   };
  }
  [DllImport("shell32.dll",CharSet=CharSet.Unicode)]static extern int SHEmptyRecycleBin(IntPtr hwnd,string root,uint flags);
@@ -112,8 +116,6 @@ partial class Kavis {
   };
   return b;
  }
- RotateTransform arrow;
- bool raised;
  void Slide(double y,bool peek){
   double old=dock.Top;dock.Top=y;
   if(raised==peek)return;raised=peek;
@@ -123,7 +125,7 @@ partial class Kavis {
   if(!Double.IsNaN(old))dock.BeginAnimation(Window.TopProperty,new DoubleAnimation(old,y,time){FillBehavior=FillBehavior.Stop,EasingFunction=new QuadraticEase{EasingMode=EasingMode.EaseOut}});
  }
  void SystemEnd(StackPanel p){
-  if(!d.systemBlock)return;
+  if(!Shown(5))return;
   var up=Circle("\uE70E",TrayAccess,"Sistem tepsisi",26,"#16FFFFFF",14);
   up.Child.RenderTransformOrigin=new Point(.5,.5);up.Child.RenderTransform=arrow=new RotateTransform(raised?180:0);
   p.Children.Add(up);

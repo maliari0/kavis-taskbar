@@ -62,10 +62,9 @@ partial class Kavis {
   if(test)dir=Path.Combine(Environment.CurrentDirectory,"TestKavis");
   if(!test)RestoreIcons(pid);RestoreTray(pid);Recover(pid);if(!test)ShellQuiet(false,pid);
  }
- bool changed,registered,hotkey,taskFailure,guardStarted;
+ bool changed,hotkey,taskFailure,guardStarted;
  int callback=RegisterWindowMessage("Kavis.Dock.Space.2"),restarted=RegisterWindowMessage("TaskbarCreated");
  IntPtr mainHandle;
- double dockBottom;
  string taskStatus="";
  void InitShell(){
   mainHandle=new WindowInteropHelper(this).Handle;
@@ -80,9 +79,10 @@ partial class Kavis {
   }
   if(msg==0x312&&wp.ToInt32()==705){TriggerRev(F.Cursor.Position,GetForegroundWindow(),true);handled=true;}
   if(msg==0x312&&wp.ToInt32()==704){Safe(Search);handled=true;}if(msg==0x312&&wp.ToInt32()==703){Go(5);handled=true;}
+  if((msg==0x1A&&wp.ToInt64()==20||msg==0x7e)&&!closing)WatchWall();
   if(msg==0x7e||(msg==0x1A&&wp.ToInt64()==47)||msg==restarted||(msg==callback&&wp.ToInt32()==1)){
-   if(msg==restarted){registered=false;lastSpace=0;}
-   if(!layoutPending&&!closing){layoutPending=true;Dispatcher.BeginInvoke(new Action(()=>{try{if(!closing){if(msg==restarted){SyncBar();}else PlaceBar();if(msg==0x7e){if(dock!=null)BuildDock();NotchStart();}PositionDock();Center();}}finally{layoutPending=false;}}),DispatcherPriority.Background);}
+   if(msg==restarted){Each(()=>{registered=false;lastSpace=0;});}
+   if(!layoutPending&&!closing){layoutPending=true;Dispatcher.BeginInvoke(new Action(()=>{try{if(!closing){if(msg==restarted){SyncBar();}else PlaceBar();if(msg==0x7e){if(ScreensChanged())Dock();else BuildDock();NotchStart();}PositionDock();Center();}}finally{layoutPending=false;}}),DispatcherPriority.Background);}
   }
   return IntPtr.Zero;
  }
@@ -108,12 +108,13 @@ partial class Kavis {
   PlaceBar();
  }
  // The dock uses its own HWND for the appbar, so the notch never moves into the reserved strip.
- void PlaceBar(){
+ void PlaceBar(){Each(PlaceOne);}
+ void PlaceOne(){
   if(testing)return;
-  var screen=F.Screen.PrimaryScreen;
-  double dpi=PresentationSource.FromVisual(this).CompositionTarget.TransformToDevice.M11;
+  var screen=ScreenOf(view);if(screen==null)return;
+  double dpi=DeviceScale();
   var bounds=screen.Bounds;
-  area=new Rect(0,0,bounds.Width/dpi,bounds.Height/dpi);
+  Measure(view,screen);
   if(dock==null)return;
   var a=Bar(new WindowInteropHelper(dock).Handle);a.callback=callback;
   if(!d.auto&&d.reserve&&d.replace&&dock.ActualHeight>0){
@@ -121,18 +122,17 @@ partial class Kavis {
    if(registered){
     int height=(int)Math.Ceiling(ReservedHeight()*dpi);
     a.rc=new R{l=bounds.Left,t=bounds.Bottom-height,r=bounds.Right,b=bounds.Bottom};
-    SHAppBarMessage(2,ref a);bool hidden=ownedTray!=IntPtr.Zero&&!IsWindowVisible(ownedTray);a.rc.t=ReserveTop(bounds.Bottom,a.rc.b,height,hidden);
+    SHAppBarMessage(2,ref a);bool hidden=TrayHiddenHere;a.rc.t=ReserveTop(bounds.Bottom,a.rc.b,height,hidden);
     if(lastSpace!=a.rc.t||lastRight!=a.rc.r||lastBottom!=a.rc.b){
      lastSpace=a.rc.t;lastRight=a.rc.r;lastBottom=a.rc.b;SHAppBarMessage(3,ref a);
     }
-    dockBottom=ownedTray!=IntPtr.Zero&&!IsWindowVisible(ownedTray)?area.Bottom:a.rc.b/dpi;return;
+    dockBottom=TrayHiddenHere?area.Bottom:a.rc.b/dpi;return;
    }
   }
   ReleaseSpace();dockBottom=screen.WorkingArea.Bottom/dpi;
-  if(ownedTray!=IntPtr.Zero&&!IsWindowVisible(ownedTray))dockBottom=area.Bottom;
+  if(TrayHiddenHere)dockBottom=area.Bottom;
   else if(d.replace&&BarState()>=0&&(BarState()&1)!=0)dockBottom=area.Bottom-2;
  }
- int lastSpace,lastRight,lastBottom;
  void ReleaseSpace(){
   if(registered&&dock!=null){registered=false;var a=Bar(new WindowInteropHelper(dock).Handle);SHAppBarMessage(1,ref a);}
   lastSpace=lastRight=lastBottom=0;
@@ -141,7 +141,7 @@ partial class Kavis {
  [DllImport("wtsapi32.dll")]static extern bool WTSUnRegisterSessionNotification(IntPtr h);
  void ShutdownShell(){
   if(!testing)try{WTSUnRegisterSessionNotification(mainHandle);}catch{}
-  closing=true;StopRev();EndDesktop();if(searchRegistered)UnregisterHotKey(mainHandle,704);ReleaseSpace();if(changed)Recover(myPid);if(hotkey)UnregisterHotKey(mainHandle,703);
+  closing=true;StopRev();EndDesktop();if(searchRegistered)UnregisterHotKey(mainHandle,704);Each(ReleaseSpace);if(changed)Recover(myPid);if(hotkey)UnregisterHotKey(mainHandle,703);
  }
  static string ClassOf(IntPtr h){var s=new StringBuilder(128);GetClassName(h,s,128);return s.ToString();}
  static string ImagePath(int pid){
@@ -184,15 +184,15 @@ partial class Kavis {
   if(toggle&&GetForegroundWindow()==h&&!IsIconic(h)){ShowWindowAsync(h,6);return;}
   if(IsIconic(h))ShowWindowAsync(h,9);SetForegroundWindow(h);
  }
- static bool Full(){
-  var h=GetForegroundWindow();if(h==IntPtr.Zero||IsIconic(h))return false;
-  int pid;GetWindowThreadProcessId(h,out pid);if(pid==myPid)return false;
-  string c=ClassOf(h);if(c=="Progman"||c=="WorkerW"||c=="Shell_TrayWnd")return false;
-  R r;var b=F.Screen.PrimaryScreen.Bounds;return GetWindowRect(h,out r)&&r.l<=0&&r.t<=0&&r.r>=b.Right&&r.b>=b.Bottom&&(GetWindowLong(h,-16)&0xC00000)==0;
- }
  static Dictionary<string,ImageSource> sharpCache=new Dictionary<string,ImageSource>();
+ // WhatsApp'ın exe dosyasında simge yoktur. Gerçek simge Store paketinden, "ad_yayıncı!App" kimliğiyle okunur.
+ static string StoreId(string path){
+  if(KeyOf(path)!="whatsapp.root")return null;
+  var part=(Path.GetFileName(Path.GetDirectoryName(path))??"").Split('_');
+  return part.Length==5?part[0]+"_"+part[4]+"!App":null;
+ }
  static ImageSource IconFor(string path,IntPtr h,int px,bool cache=true){
-  if(cache&&!string.IsNullOrEmpty(path)){ImageSource source;string key=px+"|"+path;if(!sharpCache.TryGetValue(key,out source)){if(sharpCache.Count>=24)sharpCache.Clear();sharpCache[key]=source=Sharp(path,px);}if(source!=null)return source;}
+  if(cache&&!string.IsNullOrEmpty(path)){ImageSource source;string key=px+"|"+path;if(!sharpCache.TryGetValue(key,out source)){if(sharpCache.Count>=24)sharpCache.Clear();string store=StoreId(path);sharpCache[key]=source=(store==null?null:Sharp(store,px))??Sharp(path,px);}if(source!=null)return source;}
   try{
    if(h!=IntPtr.Zero){IntPtr icon;SendMessageTimeout(h,0x7F,new IntPtr(1),IntPtr.Zero,2,35,out icon);
     if(icon!=IntPtr.Zero){var src=Imaging.CreateBitmapSourceFromHIcon(icon,Int32Rect.Empty,BitmapSizeOptions.FromWidthAndHeight(px,px));src.Freeze();return src;}}

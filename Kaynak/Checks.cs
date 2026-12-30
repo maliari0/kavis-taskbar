@@ -164,7 +164,7 @@ partial class Kavis {
   var group=groups[0];unread[group.key]="#00FF00";BuildDock();
   Check(((Grid)group.tile.Child).Children.Count==3,"badge survives dock rebuild");ReadBadge(group);Check(((Grid)group.tile.Child).Children.Count==2,"badge removed on activation");
   DockMenu(group.tile,group);Check(activeDockMenu.Items.Count==4,"isolated Explorer menu without end task");activeDockMenu.IsOpen=false;
-  DockMenu((Border)dock.Content,null);Check(activeDockMenu.Items.OfType<MenuItem>().Count()==16,"sixteen dock actions");activeDockMenu.IsOpen=false;
+  DockMenu((Border)dock.Content,null);Check(activeDockMenu.Items.OfType<MenuItem>().Count()==17,"seventeen dock actions");activeDockMenu.IsOpen=false;
   var play=groups.First(g=>g.key=="notepad");
   play.items.Add(new Win{title="Example",path=play.path,key=play.key});play.items.Add(new Win{title="Example2",path=play.path,key=play.key});
   var commands=new List<string>();WindowActions(play,(name,fn)=>commands.Add(name));Check(commands.Contains("Pencereyi kapat")&&commands.Contains("Tümünü kapat"),"multiple window close actions");
@@ -176,7 +176,8 @@ partial class Kavis {
   var initial=Snapshot(d);
   var gallery=Visuals<Slider>(editor).ToList();
   Check(gallery.Count>=4&&editor.Top+editor.ActualHeight<=dock.Top+1,"editor shelf above dock with live controls");
-  gallery[0].Value=d.size==52?48:52;Check(d.size==(int)gallery[0].Value,"live size slider");
+  gallery[0].Value=d.dockScale==90?70:90;Check(d.dockScale==(int)gallery[0].Value,"live scale slider");UndoLayout();Check(Snapshot(d)==initial,"scale change reversible");gallery=Visuals<Slider>(editor).ToList();
+  gallery[1].Value=d.size==52?48:52;Check(d.size==(int)gallery[1].Value,"live size slider");
   UndoLayout();Check(Snapshot(d)==initial,"slider change reversible");
   var btn=Visuals<Border>(editor).First(b=>b.Child is TextBlock&&((TextBlock)b.Child).Text=="Bitti");
   Check(btn.ActualWidth>0,"editor done action visible");
@@ -292,9 +293,11 @@ partial class Kavis {
   }
   d=new Data();d.setup=true;
   BuildDock();Check(gripCount==2&&plates.Count==1,"0.6 separators inside one Dock");
-  originSize=46;originY=400;gripScale=1.5;ApplyDrag(370);Check(d.size==56,"divider grows at 150 percent DPI");
-  ApplyDrag(430);Check(d.size==36,"divider shrinks at 150 percent DPI");ApplyDrag(100);Check(d.size==72,"divider upper limit");ApplyDrag(700);Check(d.size==32,"divider lower limit");
-  ApplyDrag(400);Check(d.size==46,"divider returns to starting size");
+  originSize=80;originY=400;gripScale=1.5;ApplyDrag(370);Check(d.dockScale==100&&d.size==46,"divider grows at 150 percent DPI");
+  double tall=dock.ActualHeight,wide=dock.ActualWidth;ApplyDrag(430);dock.UpdateLayout();Check(d.dockScale==60&&dock.ActualHeight<tall&&dock.ActualWidth<=area.Width,"divider shrinks the whole dock "+d.dockScale+" h "+tall+">"+dock.ActualHeight+" w "+wide+">"+dock.ActualWidth);
+  ApplyDrag(100);Check(d.dockScale==130,"divider upper limit");ApplyDrag(700);Check(d.dockScale==50,"divider lower limit");
+  ApplyDrag(400);Check(d.dockScale==80,"divider returns to starting size");
+  foreach(int k in new[]{50,80,130}){d.dockScale=k;BuildDock();dock.UpdateLayout();Check(dock.ActualWidth<=area.Width&&ReservedHeight()<=dock.ActualHeight+d.gap+d.pad,"dock scale "+k);}d.dockScale=80;BuildDock();
   var w=new Window();StyleWindow(w);w.Content=new Border{Width=24,Height=24};w.ShowActivated=false;w.Show();
   var host=new System.Windows.Interop.WindowInteropHelper(w).Handle;ShowWindow(host,0);Check(!IsWindowVisible(host),"test window hidden");ShowWindow(host,4);Check(IsWindowVisible(host),"test window visible");w.Close();
   for(int i=0;i<4;i++){
@@ -332,6 +335,7 @@ partial class Kavis {
   for(int j=0;j<100;j++)FeedLevels(0,0,0);Check(Math.Max(bass,Math.Max(vocals,treble))<.001,"silent decay");
   lights=false;studio=true;BuildRims();Check(rims.Count==4,"studio edge windows");studio=false;CloseRims();
   d=old;BuildDock();dockPress=true;Fold();Go(2);Check(open,"Dock shelf opens");Go(2);Check(!open,"second click dismisses shelf");dockPress=false;
+  ToggleChecks();StageChecks();
   var engine=new Spectrum();var thread=new Thread(engine.Run){IsBackground=true};thread.Start();PumpUntil(()=>engine.ready,1200);
   File.AppendAllText("test.log",(engine.ready?"PASS loopback endpoint initialization":"SKIP loopback unavailable")+Environment.NewLine);engine.stop=true;thread.Join(500);
  }

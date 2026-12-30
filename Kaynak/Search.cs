@@ -175,8 +175,9 @@ partial class Kavis {
   maxResults=28;FindNow();
  }
  void Search(){
+  AimAtCursor();
   if(board!=null&&board.IsVisible)board.Hide();
-  if(finder!=null&&finder.IsVisible){finder.Hide();return;}if(player!=null&&player.IsVisible)player.Hide();
+  if(Again("finder")||finder!=null&&finder.IsVisible){if(finder!=null)finder.Hide();return;}if(player!=null&&player.IsVisible)player.Hide();
   if(open)Fold();ClosePreview();filter=0;maxResults=28;SeedLive();
   if(finder==null){
    var w=new Window();finder=w;StyleWindow(w);w.Title="Kavis Arama";w.Background=null;
@@ -195,7 +196,7 @@ partial class Kavis {
    var content=Col(top,filters,new Border{Height=1,Margin=new Thickness(5,7,5,6),Background=B("#20FFFFFF")},resultScroll,bottom);content.Width=Math.Min(674,area.Width-62);
    var frame=Glass(content,24,14,"#FA252635","#FC101117");frame.Background=Fade("#FC262A38","#FC111219",68);w.Content=frame;
    ManagePanel(w);w.Closing+=(o,e)=>{if(!closing&&w!=releasing){e.Cancel=true;w.Hide();}};
-   w.Deactivated+=delegate{if(!quickOpen&&!testing&&!closing&&w.IsVisible)w.Hide();};
+   w.Deactivated+=delegate{if(!quickOpen&&!testing&&!closing&&w.IsVisible){LostPanel("finder");w.Hide();}};
    w.PreviewKeyDown+=(o,e)=>{
     if(e.Key==Key.Escape)w.Hide();
     else if(e.Key==Key.P&&Keyboard.Modifiers==ModifierKeys.Control)TogglePin();
@@ -212,7 +213,7 @@ partial class Kavis {
    };
   }
   query.Clear();FindNow();finder.Show();finder.UpdateLayout();
-  finder.Left=Math.Round((area.Width-finder.ActualWidth)/2);finder.Top=Math.Max(4,(area.Height-finder.ActualHeight)*(d.lowSearch?.72:.32));
+  finder.Left=area.Left+Math.Round((area.Width-finder.ActualWidth)/2);finder.Top=area.Top+Math.Max(4,(area.Height-finder.ActualHeight)*(d.lowSearch?.72:.32));
   finder.Activate();query.Focus();Keyboard.Focus(query);
   if(!testing){finder.BeginAnimation(OpacityProperty,new DoubleAnimation(.3,1,TimeSpan.FromMilliseconds(130)));Dispatcher.BeginInvoke(new Action(()=>{if(finder!=null&&finder.IsVisible)Keyboard.Focus(query);}),DispatcherPriority.Input);}
  }

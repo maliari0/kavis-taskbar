@@ -37,7 +37,7 @@ public class Data {
  public List<int> tools=new List<int>{0,1,2,3};
  public int lightStyle=0,brightness=85,sensitivity=90,lightScale=100;
  public bool sparkles=true;
- public bool strict=true,winMenu=false,allDisks=false,hideNotch=false,onlineLrc=false,autoSource=true;
+ public bool strict=true,winMenu=false,winTasks=false,allDisks=false,hideNotch=false,onlineLrc=false,autoSource=true;
  public bool waveColor=true,volHud=true,btHud=false,showClock=true;
  public int mode=5;
  public string preferredSource="",lyricsFolder="";
@@ -58,6 +58,8 @@ public class Data {
  public int version=0,size=46;
  public bool twoRows=false; public bool clear=true,replace=false,reserve=true,modules=true,preview=true,hideFull=true,eyes=true;
  public Dictionary<string,string> agenda=new Dictionary<string,string>();
+ public int dockScale=80,wallPower=70;public bool multi=true,ownWindows=false,wallTint=true;
+ public Dictionary<string,ScreenLook> screens=new Dictionary<string,ScreenLook>();
  public bool auto=false; public bool dock=true,bar=false,hover=true;
 }
 partial class Kavis : Window {
@@ -81,9 +83,7 @@ partial class Kavis : Window {
  const string muted="#B1B4C1",white="#F5F6FC",panel="#1A1B21";
  StackPanel root=new StackPanel(),body;
  TextBlock timer;
- Window dock;
  F.NotifyIcon tray;
- Rect area=SystemParameters.WorkArea;
  List<Window> widgets=new List<Window>();
  static readonly Dictionary<string,Brush> inks=new Dictionary<string,Brush>();
  static Brush B(string c){Brush brush;if(inks.TryGetValue(c,out brush))return brush;brush=(Brush)new BrushConverter().ConvertFromString(c);brush.Freeze();inks[c]=brush;return brush;}
@@ -104,8 +104,8 @@ partial class Kavis : Window {
  if(testing && !dir.EndsWith("TestKavis"))return;
  try{Directory.CreateDirectory(dir);File.WriteAllText(file+".tmp",json.Serialize(d));if(File.Exists(file))File.Replace(file+".tmp",file,file+".bak");else File.Move(file+".tmp",file);dirty=false;}
  catch(Exception e){Fault(e);dirty=false;MessageBox.Show(e.Message,"Kavis • Kayıt hatası");}}
- void Center(){Left=PopupX(ActualWidth);Top=Math.Max(8,(dock!=null&&!collapsed&&dock.Top>100?dock.Top:area.Bottom)-ActualHeight-9);}
- void Go(int n){if(editing)FinishEdit();if(n==5){ShowPrefs();return;}if(open&&page==n&&dockPress){Fold();return;}DismissCompanions();HideBanner();if(hiddenFull){hiddenFull=false;Opacity=1;IsHitTestVisible=true;if(dock!=null){dock.Opacity=1;dock.IsHitTestVisible=true;}}Opacity=1;IsHitTestVisible=true;bool entering=!open;open=true;page=n;Draw();if(entering&&!testing&&d.motion){
+ void Center(){Within(panelView??mainView,()=>{Left=PopupX(ActualWidth);Top=Math.Max(area.Top+8,(dock!=null&&!collapsed&&dock.Top-area.Top>100?dock.Top:area.Bottom)-ActualHeight-9);});}
+ void Go(int n){AimAtCursor();if(editing)FinishEdit();if(n==5){ShowPrefs();return;}if(Again("go"+n)||open&&page==n&&dockPress){if(open)Fold();return;}panelView=view;DismissCompanions();HideBanner();if(FullHere){if(view.main)hiddenFull=false;else view.full=false;Opacity=1;IsHitTestVisible=true;if(dock!=null){dock.Opacity=1;dock.IsHitTestVisible=true;}}Opacity=1;IsHitTestVisible=true;bool entering=!open;open=true;page=n;Draw();if(entering&&!testing&&d.motion){
   var zoom=new ScaleTransform(.64,.36);shell.RenderTransformOrigin=new Point(.5,1);shell.RenderTransform=zoom;
   var ease=new CubicEase{EasingMode=EasingMode.EaseOut};
   zoom.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(1,TimeSpan.FromMilliseconds(205)){EasingFunction=ease});
@@ -122,7 +122,7 @@ partial class Kavis : Window {
  ReadSettings();if(!test&&!d.setup)SetSafeDefaults();
  var frame=Box(root,"#FC090A0D",20,5);frame.Margin=new Thickness(0);frame.CornerRadius=new CornerRadius(0,0,20,20);Content=frame;shell=frame;frame.BorderThickness=new Thickness(1,0,1,1);frame.BorderBrush=B("#29FFFFFF");
  SizeChanged+=delegate{Center();};
- Deactivated+=delegate{if(open&&!dialog)Fold();};
+ Deactivated+=delegate{if(open&&!dialog){LostPanel("go"+page);Fold();}};
  PreviewKeyDown+=(o,e)=>{if(e.Key==Key.Escape)Fold();};
  ShowActivated=false;
 
@@ -195,7 +195,7 @@ partial class Kavis : Window {
  }
  void Tick(){if(!testing&&!desktopReady)return;if(!testing)PurgePanels();RefreshDesktop();PollAlerts();TrackLabels();MeasureSystem();NotchTick();UpdateModules();PollMedia();
  if(dirty)Save();
- if(d.day!=DateTime.Today.ToString("yyyyMMdd")){d.day=DateTime.Today.ToString("yyyyMMdd");d.water=0;dirty=true;if(dock!=null)BuildDock();if(open&&page==0)Draw();}
+ if(d.day!=DateTime.Today.ToString("yyyyMMdd")){d.day=DateTime.Today.ToString("yyyyMMdd");d.water=0;dirty=true;BuildDock();if(open&&page==0)Draw();}
  if(running){remaining=Math.Max(0,(int)Math.Ceiling((until-DateTime.Now).TotalSeconds));if(remaining==0){running=false;if(!shooting&&tray!=null)tray.ShowBalloonTip(5000,"Kavis","Süre doldu",F.ToolTipIcon.Info);if(!shooting)System.Media.SystemSounds.Exclamation.Play();Draw();if(!d.quiet)Banner("Odak","Süre doldu",true);}}
  if(timer!=null)timer.Text=Duration();
 
@@ -260,14 +260,15 @@ partial class Kavis : Window {
  w.Content=Box(p,"#F00A0A0E",20,10);w.PreviewKeyDown+=(o,e)=>{if(e.Key==Key.Space){toggle();e.Handled=true;}if(e.Key==Key.Escape)w.Close();};w.Closed+=delegate{timer1.Stop();};w.Show();
  }
  void Widget(string type,Placement saved=null){
- var w=new Window();StyleWindow(w);w.Topmost=false;w.ShowActivated=false;w.Left=area.Right-285;w.Top=area.Top+70+widgets.Count*40;
+ var w=new Window();StyleWindow(w);w.Topmost=false;w.ShowActivated=false;w.Left=mainArea.Right-285;w.Top=mainArea.Top+70+widgets.Count*40;
  var p=new StackPanel{Width=238};var grip=T("⠿  "+type,14,accent);grip.Width=170;grip.Cursor=Cursors.SizeAll;grip.MouseLeftButtonDown+=delegate{w.DragMove();};
  p.Children.Add(Row(grip,Btn("×",w.Close)));var t=T("",type=="Saat"?36:17);t.TextWrapping=TextWrapping.Wrap;t.MaxHeight=176;p.Children.Add(t);
  Action update=()=>{switch(type){case "Saat":t.Text=Clock();break;case "Tarih":t.Text=DateTime.Now.ToString("dd MMMM yyyy\ndddd",new System.Globalization.CultureInfo("tr-TR"));break;case "Su":t.Text=(250*d.water)+" ml";break;case "Görevler":t.Text=d.tasks.Count>0?String.Join("\n",d.tasks.Take(6)):"Bekleyen görev yok";break;case "Not":t.Text=d.note;break;case "Durum":t.Text=Status();break;case "Sistem":t.Text="CPU  "+cpu+"%    RAM  "+ram+"%";break;case "Odak":t.Text=Duration();break;}};
  if(type=="Su")p.Children.Add(Btn("+ 250 ml",()=>{d.water++;Save();update();if(open&&page==0)Draw();}));
  var location=saved??new Placement{type=type,x=w.Left,y=w.Top};
  if(saved==null){d.widgets.Add(location);Save();}
- w.Left=Math.Min(Math.Max(0,location.x),Math.Max(0,area.Width-260));w.Top=Math.Min(Math.Max(0,location.y),Math.Max(0,area.Height-100));
+ double vx=SystemParameters.VirtualScreenLeft,vy=SystemParameters.VirtualScreenTop;
+ w.Left=Math.Min(Math.Max(vx,location.x),Math.Max(vx,vx+SystemParameters.VirtualScreenWidth-260));w.Top=Math.Min(Math.Max(vy,location.y),Math.Max(vy,vy+SystemParameters.VirtualScreenHeight-100));
  w.LocationChanged+=delegate{if(!closing&&w.IsVisible){location.x=w.Left;location.y=w.Top;dirty=true;}};
  w.Tag=update;update();w.Content=Glass(p,22,12);widgets.Add(w);w.Closed+=delegate{widgets.Remove(w);if(!closing){d.widgets.Remove(location);Save();}};w.Show();
  }

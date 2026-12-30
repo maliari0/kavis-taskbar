@@ -22,6 +22,7 @@ partial class Kavis {
   return h!=IntPtr.Zero&&pid==owner&&ClassOf(h)=="Shell_TrayWnd"&&h==FindWindow("Shell_TrayWnd",null);
  }
  static void RestoreTray(int owner=0){
+  RestoreSides(owner);
   try{
    if(!File.Exists(TrayFile))return;
    var info=File.ReadAllText(TrayFile).Split(',');
@@ -48,6 +49,7 @@ partial class Kavis {
  void WatchTray(int pid){
   EndTrayWatch();
   trayWatch=(hook,kind,h,obj,child,thread,ms)=>{
+   if(kind==0x8002&&obj==0&&h!=ownedTray&&UseTrayHide&&!closing&&ClassOf(h)=="Shell_SecondaryTrayWnd"){Dispatcher.BeginInvoke(new Action(HideSides));return;}
    if(h!=ownedTray||obj!=0||child!=0||!UseTrayHide||closing||trayFault)return;
    if(kind==0x8003){revealCount=0;return;}
    // Act only on Explorer's own taskbar window becoming visible again.
@@ -67,7 +69,7 @@ partial class Kavis {
   var h=FindWindow("Shell_TrayWnd",null);
   if(h==IntPtr.Zero)return;
   if(h!=ownedTray){ownedTray=IntPtr.Zero;revealCount=0;}
-  if(!IsWindowVisible(h)){revealCount=0;if(ownedTray==h&&trayStatus!="Birincil görev çubuğu gizli"){dockBottom=area.Bottom;PlaceBar();PositionDock();}trayStatus=ownedTray==h?"Birincil görev çubuğu gizli":"Windows çubuğu zaten gizli";return;}
+  if(!IsWindowVisible(h)){revealCount=0;if(ownedTray==h&&trayStatus!="Birincil görev çubuğu gizli"){PlaceBar();PositionDock();}trayStatus=ownedTray==h?"Birincil görev çubuğu gizli":"Windows çubuğu zaten gizli";return;}
   if((DateTime.UtcNow-hideAttempt).TotalMilliseconds<650)return;
   try{
    if(!EnsureGuard())throw new IOException("Geri yükleme işlemi başlatılamadı.");
@@ -102,13 +104,13 @@ partial class Kavis {
  }
  void BeginDesktop(){
   try{emergency=new EventWaitHandle(false,EventResetMode.AutoReset,RestoreEventName);}catch{}
-  desktopReady=true;VerifyTray();SyncDesktop();StartCatalog();InitIsland();InitMedia();
+  desktopReady=true;VerifyTray();SyncDesktop();StartCatalog();InitIsland();InitMedia();WatchWall();
  }
  void RefreshDesktop(){
   if(testing||closing||!desktopReady)return;
   if(emergency!=null&&emergency.WaitOne(0)){ReturnWindows();return;}
   if(trayUntil!=DateTime.MinValue&&!Peeking){trayUntil=DateTime.MinValue;PositionDock();}
-  VerifyTray();if(UseTrayHide&&taskStatus!=trayStatus){taskStatus=trayStatus;if(prefs!=null&&prefs.IsVisible&&section==1)PaintPrefs();}
+  VerifyTray();HideSides();if(UseTrayHide&&taskStatus!=trayStatus){taskStatus=trayStatus;if(prefs!=null&&prefs.IsVisible&&section==1)PaintPrefs();}
   CheckCatalog();WatchIsland();
  }
  void EndDesktop(){
@@ -162,10 +164,10 @@ partial class Kavis {
    if(!testing&&code>=0&&!closing&&(Marshal.ReadInt32(data,8)&16)==0){
     int vk=Marshal.ReadInt32(data);
     bool modified=(vk==91||vk==92)&&(GetAsyncKeyState(16)<0||GetAsyncKeyState(17)<0||GetAsyncKeyState(18)<0);
-    if(SoloWin(vk,msg.ToInt32()==0x100||msg.ToInt32()==0x104,modified)&&!hiddenFull&&d.dock&&d.winMenu){
+    if(SoloWin(vk,msg.ToInt32()==0x100||msg.ToInt32()==0x104,modified)&&!hiddenFull&&d.dock&&d.winMenu&&!(d.winTasks&&FrontFull())){
      // Cancel the shell's bare modifier menu, then release the same Windows key.
      var input=new[]{new Input{type=1,vk=0xE8},new Input{type=1,vk=0xE8,flags=2},new Input{type=1,vk=(ushort)vk,flags=3}};
-     if(SendInput(3,input,40)==3){Dispatcher.BeginInvoke(new Action(()=>Safe(AppMenu)));return new IntPtr(1);}
+     if(SendInput(3,input,40)==3){Dispatcher.BeginInvoke(new Action(()=>Safe(WinKeyPressed)));return new IntPtr(1);}
     }
    }
   }catch{}

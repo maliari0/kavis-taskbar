@@ -20,6 +20,19 @@ partial class Kavis {
 
  double notchPhase;long rocketClock,liveClock;
  int frameMs=33;
+ // Follows the screen refresh while something moves; the timer only watches for sound at rest.
+ bool smooth;long lastFrame,lastPeaks;
+ static readonly int[] paceGap={38,22,11};
+ void Smooth(bool on){
+  if(on==smooth)return;smooth=on;
+  if(on)CompositionTarget.Rendering+=FrameTick;else CompositionTarget.Rendering-=FrameTick;
+ }
+ void FrameTick(object s,EventArgs e){
+  if(closing||testing||notchFrames==null||!notchFrames.IsEnabled){Smooth(false);return;}
+  long now=((RenderingEventArgs)e).RenderingTime.Ticks;
+  if(now-lastFrame<paceGap[nc.pace]*10000L&&now>=lastFrame)return;
+  lastFrame=now;CrownFrame(false);
+ }
  string notchStamp="";
  class CrownEvent {public Notice notice;public string color;public int fx;public bool lightOnly,edge;public DateTime expires;}
  readonly Queue<CrownEvent> crownQueue=new Queue<CrownEvent>();
@@ -36,7 +49,7 @@ partial class Kavis {
   nc.mini=(nc.mini??new List<int>()).Where(i=>i>=0&&i<13).Distinct().Take(4).ToList();
   nc.large=(nc.large??new List<int>()).Where(i=>i>=0&&i<13).Distinct().ToList();
   if(nc.effects==null)nc.effects=new Dictionary<string,int>();
-  nc.reach=Math.Max(0,Math.Min(100,nc.reach));nc.mode=Math.Max(0,Math.Min(fxNames.Length-1,nc.mode));nc.shape=Math.Max(0,Math.Min(4,nc.shape));nc.width=Math.Max(112,Math.Min(440,nc.width));nc.height=Math.Max(24,Math.Min(78,nc.height));
+  nc.pace=Math.Max(0,Math.Min(2,nc.pace));nc.reach=Math.Max(0,Math.Min(100,nc.reach));nc.mode=Math.Max(0,Math.Min(fxNames.Length-1,nc.mode));nc.shape=Math.Max(0,Math.Min(4,nc.shape));nc.width=Math.Max(112,Math.Min(440,nc.width));nc.height=Math.Max(24,Math.Min(78,nc.height));
   nc.opacity=Math.Max(12,Math.Min(100,nc.opacity));nc.spread=Math.Max(6,Math.Min(92,nc.spread));nc.radius=Math.Max(0,Math.Min(48,nc.radius));nc.speed=Math.Max(0,Math.Min(600,nc.speed));
   try{C(nc.color);C(nc.second);C(nc.baseColor);}catch{nc.color="#76E4FB";nc.second="#B093FF";nc.baseColor="#05060A";}
  }
@@ -47,14 +60,14 @@ partial class Kavis {
  void EndNotch(){
   if(repaintNotch!=null)repaintNotch.Stop();
   if(holdLive!=null)holdLive.Stop();peekLive=false;lastLive=null;liveFill=null;elapsedLive=remainingLive=null;slidingLive=false;
-  if(demoEnd!=null)demoEnd.Stop();notchDemo=false;if(notchFrames!=null)notchFrames.Stop();if(notchEnd!=null)notchEnd.Stop();
+  Smooth(false);if(demoEnd!=null)demoEnd.Stop();notchDemo=false;if(notchFrames!=null)notchFrames.Stop();if(notchEnd!=null)notchEnd.Stop();
   if(crown!=null)crown.Close();if(shineWindow!=null)shineWindow.Close();
   crown=null;crownBody=null;shineWindow=null;shine=null;notchOpen=false;notchStamp="";
   crownQueue.Clear();crownEvent=null;notchBars.Clear();
  }
  void NotchStart(){
   ValidateNotch();
-  notchFull=nc.enabled&&nc.full&&!testing&&Full();
+  notchFull=nc.enabled&&nc.full&&!testing&&Full(mainView);
   if(!HasNotch){if(crown!=null){EndNotch();UpdateLights();}return;}
   if(crown==null){
    var w=crown=new Window();StyleWindow(w);w.Title="Kavis • Çentik";w.ShowActivated=false;Inactive(w);
@@ -125,6 +138,11 @@ partial class Kavis {
     w.Content=shine=new GlowSurface{HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
    }
    int style=crownEvent==null?nc.mode:crownEvent.fx;
+   // Hundreds of tiny dots in a layered window: the graphics card path costs about twice as much there.
+   bool dots=nc.particles>0&&!nc.cycling&&(style>=13&&style<=15||style==17||style==20||style==21);
+   var target=System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(shineWindow).Handle).CompositionTarget;
+   var wanted=dots?System.Windows.Interop.RenderMode.SoftwareOnly:System.Windows.Interop.RenderMode.Default;
+   if(target.RenderMode!=wanted)target.RenderMode=wanted;
    double bleed=Math.Max(48,nc.spread*2+20);shine.depth=bleed;
    shine.span=GlowSurface.SpanFor(nc);
    double across=style>=13?Math.Ceiling(shine.span+62):Math.Max(90,Math.Ceiling(nc.spread*1.8+32));
@@ -133,7 +151,7 @@ partial class Kavis {
    shineWindow.Left=left-across;shineWindow.Top=top-shine.top;
    if(!shineWindow.IsVisible)shineWindow.Show();
   }else if(shineWindow!=null){shineWindow.Close();shineWindow=null;shine=null;}
-  if(notchFrames==null){notchFrames=new DispatcherTimer(DispatcherPriority.Background);notchFrames.Tick+=delegate{CrownFrame(false);};}
+  if(notchFrames==null){notchFrames=new DispatcherTimer(DispatcherPriority.Background);notchFrames.Tick+=delegate{if(!smooth)CrownFrame(false);};}
   notchFrames.Stop();CrownFrame(true);
   if(!testing&&(need||notchBars.Count>0||liveFill!=null&&music.playing)){
    bool low=nc.lowPower&&F.SystemInformation.PowerStatus.PowerLineStatus==F.PowerLineStatus.Offline;
@@ -146,14 +164,17 @@ partial class Kavis {
   if(liveFill!=null&&music.playing&&!testing){
    long now=Stopwatch.GetTimestamp();if(now-liveClock>Stopwatch.Frequency/6){liveClock=now;UpdateLiveTime();}
   }
-  if(CrestAudio&&(!lights||hiddenFull)&&!testing)Peaks();
+  if(CrestAudio&&(!lights||hiddenFull)&&!testing){
+   long now=Stopwatch.GetTimestamp();if(now-lastPeaks>=Stopwatch.Frequency/42){lastPeaks=now;Peaks();}
+  }
   double low=Math.Min(1,bass*nc.lowGain*.01),mid=Math.Min(1,vocals*nc.midGain*.01),high=Math.Min(1,treble*nc.highGain*.01);
   double beat=Math.Min(1,kick*nc.lowGain*.01);
   double activity=Math.Max(low,Math.Max(mid,high));
   if(!nc.live&&nc.shape==4&&(crown.IsVisible!=CrestVisible)){PaintNotch(true);return;}
   if(!testing&&notchFrames!=null&&crown.IsVisible&&notchFrames.IsEnabled){
-   bool resting=!CrestAudio&&activity<.006&&beat<.006&&!notchDemo&&crownEvent==null&&(shine==null||nc.react&&shine.amp==0);
-   int interval=resting?Math.Max(95,frameMs):frameMs;
+   bool resting=activity<.006&&beat<.006&&!notchDemo&&crownEvent==null&&(shine==null||nc.react&&shine.amp==0);
+   Smooth(!resting&&frameMs<=33);
+   int interval=resting?Math.Max(CrestAudio?45:95,frameMs):smooth?250:frameMs;
    if(notchFrames.Interval.TotalMilliseconds!=interval)notchFrames.Interval=TimeSpan.FromMilliseconds(interval);
   }
   bool demo=notchDemo&&(!nc.enabled||activity<.008);
@@ -208,9 +229,9 @@ partial class Kavis {
  void PaintNotch(bool animate,bool layout=false){
   if(!HasNotch||crown==null)return;
   if(!CrestVisible){
-   crown.Hide();if(shineWindow!=null)shineWindow.Hide();notchStamp="";notchBars.Clear();
+   Smooth(false);crown.Hide();if(shineWindow!=null)shineWindow.Hide();notchStamp="";notchBars.Clear();
    if(CrestAudio&&!testing){
-    if(notchFrames==null){notchFrames=new DispatcherTimer(DispatcherPriority.Background);notchFrames.Tick+=delegate{CrownFrame(false);};}
+    if(notchFrames==null){notchFrames=new DispatcherTimer(DispatcherPriority.Background);notchFrames.Tick+=delegate{if(!smooth)CrownFrame(false);};}
     notchFrames.Interval=TimeSpan.FromMilliseconds(145);notchFrames.Start();
    }else if(notchFrames!=null)notchFrames.Stop();
    return;
@@ -237,7 +258,7 @@ partial class Kavis {
   if(height>0)b.Height=height;
   if(!nc.live&&nc.shape==3){b.BorderBrush=Fade("#91FFFFFF","#24FFFFFF",50);b.BorderThickness=new Thickness(1);}
   b.Measure(new Size(width,double.PositiveInfinity));height=b.DesiredSize.Height;
-  double left=Math.Round((area.Width-width)*nc.x/100);
+  double left=Math.Round((mainArea.Width-width)*nc.x/100);
   b.RenderTransformOrigin=new Point(.5,0);b.RenderTransform=new ScaleTransform(1,1);
   var wrapper=new Grid{Width=width+24,Height=height+10};wrapper.Children.Add(b);b.VerticalAlignment=VerticalAlignment.Top;
   if(attached){

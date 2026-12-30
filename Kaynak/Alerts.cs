@@ -166,11 +166,11 @@ partial class Kavis {
   HideBanner();var w=new Window();banner=w;StyleWindow(w);w.ShowActivated=false;Inactive(w);
   string body=d.showText&&!String.IsNullOrWhiteSpace(message)?message.Replace('\n',' ').Replace('\r',' '):"Yeni bildirim";
   var name=T(source,13,AppColor(source));name.MaxWidth=147;
-  var line=T(body,13);line.MaxWidth=Math.Max(120,Math.Min(420,area.Width-285));
+  var line=T(body,13);line.MaxWidth=Math.Max(120,Math.Min(420,mainArea.Width-285));
   var frame=Glass(Row(Symbol("\uEA8F",16,accent),name,line,Circle("\uE711",HideBanner,"Kapat",23,"#1AFFFFFF",10)),18,8,"#FF202331","#FF0D0E13");
   frame.Cursor=System.Windows.Input.Cursors.Hand;frame.CornerRadius=new CornerRadius(28);frame.Margin=new Thickness(0);
   frame.MouseLeftButtonUp+=delegate{HideBanner();if(click!=null)click();};
-  w.Content=frame;w.Top=lights?Math.Round(45*d.lightScale/100d)+8:10;w.SizeChanged+=delegate{w.Left=Math.Round((area.Width-w.ActualWidth)/2);};
+  w.Content=frame;w.Top=lights?Math.Round(45*d.lightScale/100d)+8:10;w.SizeChanged+=delegate{w.Left=Math.Round((mainArea.Width-w.ActualWidth)/2);};
   w.Show();w.UpdateLayout();if(d.motion&&!testing){frame.BeginAnimation(OpacityProperty,new DoubleAnimation(.1,1,TimeSpan.FromMilliseconds(165)));var lift=new TranslateTransform();frame.RenderTransform=lift;lift.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(-14,0,TimeSpan.FromMilliseconds(240)){EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut}});}
   dismissal=new DispatcherTimer{Interval=TimeSpan.FromSeconds(Math.Max(1,d.seconds))};dismissal.Tick+=delegate{HideBanner();};dismissal.Start();
  }

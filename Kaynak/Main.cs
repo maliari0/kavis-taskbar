@@ -45,7 +45,7 @@ partial class Kavis {
   if(d.profiles==null)d.profiles=new Dictionary<string,List<int>>();
   if(d.profileScale==null)d.profileScale=new Dictionary<string,int>();
   d.gap=Math.Max(0,Math.Min(40,d.gap));d.pad=Math.Max(0,Math.Min(30,d.pad));d.position=Math.Max(0,Math.Min(2,d.position));
-  d.size=Math.Max(32,Math.Min(72,d.size));
+  d.size=Math.Max(32,Math.Min(72,d.size));d.dockScale=Math.Max(50,Math.Min(130,d.dockScale));d.wallPower=Math.Max(0,Math.Min(100,d.wallPower));
   d.clockFace=Math.Max(0,Math.Min(9,d.clockFace));d.clockFont=Math.Max(0,Math.Min(2,d.clockFont));
   d.lightStyle=Math.Max(0,Math.Min(3,d.lightStyle));d.spacing=Math.Max(2,Math.Min(24,d.spacing));d.radius=Math.Max(0,Math.Min(100,d.radius));
   d.thickness=Math.Max(1,Math.Min(5,d.thickness));d.lampWidth=Math.Max(12,Math.Min(280,d.lampWidth));
@@ -59,7 +59,7 @@ partial class Kavis {
  }
  void StartPulse(){
   if(testing)return;
-  pulse=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(440)};pulse.Tick+=delegate{if(!closing)PollDock();};pulse.Start();var reveal=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(90)};reveal.Tick+=delegate{if(!closing&&collapsed)RevealDock();};reveal.Start();
+  pulse=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(440)};pulse.Tick+=delegate{if(!closing)PollDock();};pulse.Start();var reveal=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(90)};reveal.Tick+=delegate{if(!closing&&Views.Any(v=>v.collapsed))RevealDock();};reveal.Start();
  }
  static void Snap(FrameworkElement content,string path){content.UpdateLayout();}
  static void Check(bool pass,string what){
@@ -292,7 +292,7 @@ d.twoRows=false;
   Check(true,"42 width / size / layout combinations with and without overflow");
   d.dock=false;Dock();Check(dock==null,"disable dock");
   d.dock=true;d.size=38;Dock();Check(dock!=null,"enable dock");ClosePreview();
-  CheckExtras();TestIntegration();TestCatalog();TestAppLaunch();CheckPatch();RevisionChecks();RevolverChecks();Checks13();File.AppendAllText("test.log","COMPLETED - see SKIP for unavailable system checks");
+  CheckExtras();TestIntegration();TestCatalog();TestAppLaunch();CheckPatch();RevisionChecks();RevolverChecks();Checks13();ScreenChecks();File.AppendAllText("test.log","COMPLETED - see SKIP for unavailable system checks");
  }
  static bool OtherInstance(){
   try{foreach(var p in Process.GetProcessesByName("Kavis"))using(p){try{if(p.Id!=myPid&&p.MainWindowHandle!=IntPtr.Zero&&p.SessionId==Process.GetCurrentProcess().SessionId)return true;}catch{}}}catch{}
@@ -321,7 +321,7 @@ d.twoRows=false;
     AppDomain.CurrentDomain.UnhandledException+=(sender,e)=>Fault(e.ExceptionObject as Exception);
     System.Threading.Tasks.TaskScheduler.UnobservedTaskException+=(sender,e)=>Fault(e.Exception.GetBaseException());
     var app=new Application();app.DispatcherUnhandledException+=(sender,e)=>Fault(e.Exception);w=new Kavis(test);
-    if(test)w.Loaded+=delegate{w.Dispatcher.BeginInvoke(new Action(()=>{try{w.Tests();}catch(Exception e){File.AppendAllText("test.log",e.ToString());}w.Close();}));};
+    if(test)w.Loaded+=delegate{w.Dispatcher.BeginInvoke(new Action(()=>{try{if(args.Contains("--olcum"))w.Bench();else if(args.Contains("--ekran"))w.ScreenChecks();else w.Tests();}catch(Exception e){File.AppendAllText("test.log",e.ToString());}w.Close();}));};
     app.Run(w);
    }catch(Exception e){if(test)File.AppendAllText("test.log",e.ToString());else{Fault(e);MessageBox.Show("Kavis beklenmeyen bir hatayla kapandı.","Kavis");}}
    finally{if(!test){if(w!=null)w.quietWork.Wait(2200);RestoreIcons(myPid);RestoreTray(myPid);Recover(myPid);}}

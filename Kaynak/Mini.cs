@@ -91,13 +91,12 @@ partial class Kavis {
  Halo halo;
  Window lightWindow;
  DispatcherTimer glowTimer;
- Border lightButton;
  void FlipLights(){
   lights=!lights;d.rememberLights=lights;if(!testing)Save();UpdateLights();
   if(prefs!=null&&prefs.IsVisible&&section==0)PaintPrefs();
  }
  void ShowWings(){
-  if(lightButton!=null)lightButton.Background=lights?Fade("#B8367993","#C865328C",30):B("#382D3E6B");
+  Each(()=>{if(lightButton!=null)lightButton.Background=lights?Fade("#B8367993","#C865328C",30):B("#382D3E6B");});
   if(!lights||hiddenFull||closing){
    if(glowTimer!=null)glowTimer.Stop();
    if(lightWindow!=null)lightWindow.Hide();
@@ -111,9 +110,9 @@ partial class Kavis {
    
    
   }
-  double scale=Math.Min(d.lightScale/100.0,area.Width/920);
+  double scale=Math.Min(d.lightScale/100.0,mainArea.Width/920);
   halo.LayoutTransform=new ScaleTransform(scale,scale);
-  lightWindow.Top=0;lightWindow.Left=Math.Round((area.Width-920*scale)/2);
+  lightWindow.Top=0;lightWindow.Left=Math.Round((mainArea.Width-920*scale)/2);
   lightWindow.Show();
  }
 }
