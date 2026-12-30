@@ -8,8 +8,11 @@ DOĞRULAMA
 12 mantık testi geçti. Üretim kodundaki seçim, metin normalizasyonu, sıralama ve hedef atama metotları kaynak dosyalardan alınıp ayrı bir .NET 8 test programında örnek kayıtlarla çalıştırıldı. DaVinci Resolve ve Control Panels adları örnek veridir. Uygulamalar başlatılmadı.
 Kaynaklardaki Windows testine adın ve yolun görünür metin elemanlarında yer aldığını denetleyen bir kontrol eklendi.
 
-SINIRLAR
-Windows 10 ve 11 üzerinde başlatma, pencere görünümü, simgeler, fare ve klavye etkileşimi, gerçek program listesi ve çalıştırma burada denenmedi. Windows arayüz testi ve önceki sürümün 370 kontrolü bu derlemede çalıştırılmadı. Önceki sürümün performans ölçümleri bu sürüme aktarılmadı.
+MASAÜSTÜ TESTİ
+Kavis’in geliştiricisi uygulamayı Windows 11’de test etti. Windows 10 22H2 ile uyumluluk hedefleniyor. Windows 10’da henüz test yapılmadı.
+
+OTOMATİK TESTLERİN SINIRLARI
+Windows arayüz testi ve önceki sürümün 370 kontrolü bu derlemede çalıştırılmadı. Önceki sürümün performans ölçümleri bu sürüme aktarılmadı.
 
 MANTIK TESTLERİ
 PASS Resolve ranks above Control Panels
