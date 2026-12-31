@@ -10,7 +10,9 @@ using System.Windows.Controls;
 // yeniden açılırdı. Bu yüzden basma anında neyin açık olduğu (ya da az önce kapandığı) hatırlanır.
 partial class Kavis {
  string pressKey,lostKey;DateTime lostAt;bool pressed;
+ string menuKey;
  string ShownKey(){
+  if(menuKey!=null)return menuKey;
   if(open)return "go"+page;
   if(player!=null&&player.IsVisible)return "player";
   if(finder!=null&&finder.IsVisible)return "finder";
@@ -37,8 +39,32 @@ partial class Kavis {
  void TrackMenu(ContextMenu menu,string key){
   var state=System.ComponentModel.DependencyPropertyDescriptor.FromProperty(ContextMenu.IsOpenProperty,typeof(ContextMenu));
   EventHandler changed=null;
-  changed=delegate{if(menu.IsOpen)return;state.RemoveValueChanged(menu,changed);LostPanel(key);};
+  changed=delegate{if(menu.IsOpen){menuKey=key;return;}if(menuKey==key)menuKey=null;state.RemoveValueChanged(menu,changed);LostPanel(key);};
   state.AddValueChanged(menu,changed);
+ }
+ // Dock öne geçmeyen bir penceredir: başka bir uygulama öndeyken Windows dışarıdaki tıklamayı menüye haber vermez.
+ // Bu yüzden menü açılınca öne alınır ve açık kaldığı sürece dışarıya basılıp basılmadığına bakılır.
+ static bool Outside(R r,int x,int y){return x<r.l||x>=r.r||y<r.t||y>=r.b;}
+ void GuardMenu(ContextMenu menu){
+  IntPtr self=IntPtr.Zero,before=IntPtr.Zero;bool raised=false;int[] buttons={1,2,4};
+  var state=System.ComponentModel.DependencyPropertyDescriptor.FromProperty(ContextMenu.IsOpenProperty,typeof(ContextMenu));
+  var watch=new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background){Interval=TimeSpan.FromMilliseconds(30)};
+  watch.Tick+=delegate{
+   bool press=false;foreach(int b in buttons)press|=GetAsyncKeyState(b)!=0;
+   var p=System.Windows.Forms.Cursor.Position;R r;if(press&&GetWindowRect(self,out r)&&Outside(r,p.X,p.Y)){menu.IsOpen=false;return;}
+   var front=GetForegroundWindow();int pid;if(front==IntPtr.Zero||!raised&&front==before)return;
+   GetWindowThreadProcessId(front,out pid);if(pid!=myPid)menu.IsOpen=false;
+  };
+  EventHandler closing=null;closing=delegate{
+   if(menu.IsOpen)return;state.RemoveValueChanged(menu,closing);watch.Stop();
+   // Önceki pencere, kullanıcı başka bir yere geçmediyse yeniden öne gelir.
+   if(raised&&GetForegroundWindow()==self&&IsWindow(before)&&!IsIconic(before))BringFront(before);
+  };
+  menu.Opened+=delegate{
+   var source=PresentationSource.FromVisual(menu) as System.Windows.Interop.HwndSource;if(testing||source==null||!menu.IsOpen)return;
+   self=source.Handle;before=GetForegroundWindow();state.AddValueChanged(menu,closing);raised=before!=self&&BringFront(self);
+   foreach(int b in buttons)GetAsyncKeyState(b);watch.Start();
+  };
  }
  // Gerçek tıklamanın sırası: panel odağı kaybeder, sonra basma, en son bırakma işlenir.
  void Click(Action run,Action lose=null,bool swallowed=false){
@@ -50,6 +76,8 @@ partial class Kavis {
   GlyphTypeface face;new Typeface(new FontFamily("Segoe MDL2 Assets"),FontStyles.Normal,FontWeights.Normal,FontStretches.Normal).TryGetGlyphTypeface(out face);
   foreach(var label in labels){var sign=((TextBlock)((StackPanel)MenuTitle(label)).Children[0]).Text;Check(sign!="\uE8A5"&&face!=null&&face.CharacterToGlyphMap.ContainsKey(sign[0]),"menu icon for "+label);}
   Check(((StackPanel)MenuTitle("Görev",IconFor(Explorer,IntPtr.Zero,32))).Children[0] is Image,"window entries show the application icon");
+  var spot=new R{l=10,t=10,r=50,b=50};Check(!Outside(spot,10,49)&&Outside(spot,50,20)&&Outside(spot,20,9),"press outside a menu is recognised");
+  var held=new ContextMenu();MenuLook(held);TrackMenu(held,"held");held.IsOpen=true;Check(ShownKey()=="held","open menu is known to the dock");held.IsOpen=false;Check(ShownKey()!="held","closed menu is forgotten");
   if(Environment.GetEnvironmentVariable("KAVIS_RESIM")!=null){
    var list=new StackPanel{Background=B("#1B1E2B"),Width=260};list.Children.Add((UIElement)MenuTitle("Dosya Gezgini",IconFor(Explorer,IntPtr.Zero,32)));foreach(var label in labels.Distinct())list.Children.Add((UIElement)MenuTitle(label));
    foreach(FrameworkElement x in list.Children)x.Margin=new Thickness(12,7,0,7);list.Measure(new Size(260,2000));list.Arrange(new Rect(list.DesiredSize));

@@ -9,7 +9,8 @@ using System.Windows.Input;
 partial class Kavis {
  static ControlTemplate darkMenu;
  static Style darkItem;
- static void MenuLook(ContextMenu menu){
+ void MenuLook(ContextMenu menu){
+  GuardMenu(menu);
   if(darkMenu==null){
    darkMenu=(ControlTemplate)System.Windows.Markup.XamlReader.Parse(
     @"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='{x:Type ContextMenu}'>
