@@ -24,6 +24,7 @@ partial class Kavis {
  }
  class Stage {
   public DockView v;public Window w;public Canvas field;public Image wall;public Border edge,find;public List<StageCard> cards=new List<StageCard>();public int pick=-1;
+  public Rect area;public bool drawn,cloaked;
  }
  List<Stage> stages;DispatcherTimer stageTimer;EventHandler stageMotion;IntPtr stageBefore;
  static readonly Dictionary<string,ImageSource> backdrops=new Dictionary<string,ImageSource>();
@@ -75,29 +76,29 @@ partial class Kavis {
   if(activeDockMenu!=null)activeDockMenu.IsOpen=false;if(open)Fold();ClosePreview();
   var where=Views.Where(v=>!(v.main?hiddenFull:v.full)).ToArray();if(where.Length==0)return;
   stageBefore=GetForegroundWindow();var all=testing?wins:Scan();stages=new List<Stage>();
-  foreach(var v in where)stages.Add(BuildStage(v));
+  foreach(var v in where)stages.Add(TakeStage(v));
   foreach(var s in stages)FillStage(s,StageWindows(s.v,all),d.motion&&!testing);
   AimAtCursor();var first=stages.FirstOrDefault(s=>s.v==view)??stages[0];
-  foreach(var s in stages.Where(x=>x!=first).Concat(new[]{first}))s.w.Show();
+  foreach(var s in stages.Where(x=>x!=first).Concat(new[]{first}))ShowStage(s);
   foreach(var s in stages)Attach(s);
   first.w.Activate();first.w.Focus();
-  PlayStages();
+  Reveal();PlayStages();
   stageTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(450)};stageTimer.Tick+=delegate{SyncStages();};stageTimer.Start();
-  if(!testing)PaintBackdrops();
+  if(!testing)PaintBackdrops(stages);
  }
  Stage BuildStage(DockView v){
-  var s=new Stage{v=v};
+  var s=new Stage{v=v,area=v.area};
   var w=s.w=new Window{Title="Kavis • Açık pencereler",WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,ShowInTaskbar=false,Topmost=true,ShowActivated=false,
    Background=B("#10131C"),FontFamily=new FontFamily("Segoe UI"),UseLayoutRounding=true,WindowStartupLocation=WindowStartupLocation.Manual,Left=v.area.Left,Top=v.area.Top,Width=v.area.Width,Height=v.area.Height,Focusable=true};
   ImageSource back;backdrops.TryGetValue(v.device,out back);
-  s.wall=new Image{Source=back,Stretch=Stretch.Fill};RenderOptions.SetBitmapScalingMode(s.wall,BitmapScalingMode.HighQuality);
+  s.wall=new Image{Source=back,Stretch=Stretch.Fill};RenderOptions.SetBitmapScalingMode(s.wall,BitmapScalingMode.LowQuality);
   s.field=new Canvas();
   var find=s.find=Tap(Row(Symbol("\uE721",15,"#C6D8F5"),T("Aramak için yazmaya başla",13,"#D5DEEE")),()=>StageSearch(""),null,"#33FFFFFF",18,5);
   find.HorizontalAlignment=HorizontalAlignment.Center;find.VerticalAlignment=VerticalAlignment.Top;find.Margin=new Thickness(0,StageTop-52,0,0);find.Width=260;
-  var all=new Grid();all.Children.Add(s.wall);all.Children.Add(new Border{Background=B("#7A090B12")});all.Children.Add(s.field);all.Children.Add(find);
+  var all=new Grid();all.Children.Add(s.wall);all.Children.Add(s.field);all.Children.Add(find);
   s.edge=new Border{BorderBrush=B(accent),BorderThickness=new Thickness(4),Background=B("#1486F2C7"),IsHitTestVisible=false,Visibility=Visibility.Collapsed};all.Children.Add(s.edge);w.Content=all;
   w.SourceInitialized+=delegate{
-   var h=new WindowInteropHelper(w).Handle;int hide=1;if(!testing)DwmSetWindowAttribute(h,13,ref hide,4);
+   var h=new WindowInteropHelper(w).Handle;Cloak(s,true);
    // Ekran, dock'un hemen altında kalır. Tıklanınca da dock'un üstüne çıkmaz.
    HwndSource.FromHwnd(h).AddHook((IntPtr hwnd,int msg,IntPtr wp,IntPtr lp,ref bool handled)=>{
     if(msg==0x46&&v.dock!=null){
@@ -108,13 +109,55 @@ partial class Kavis {
    });
   };
   // İlk kare hazır olmadan pencere görünmez, böylece açılışta boş bir ekran yanıp sönmez.
-  w.ContentRendered+=delegate{int show=0;if(!testing)DwmSetWindowAttribute(new WindowInteropHelper(w).Handle,13,ref show,4);};
+  w.ContentRendered+=delegate{s.drawn=true;if(StageOpen&&stages.Contains(s))Cloak(s,false);};
   w.MouseLeftButtonUp+=delegate{if(DateTime.UtcNow>=stageCalm)CloseStages(true);};
   w.PreviewKeyDown+=(o,e)=>{if(StageKey(s,e.Key))e.Handled=true;};
   w.TextInput+=(o,e)=>{if(e.Text.Length>0&&e.Text.All(c=>!Char.IsControl(c)&&!Char.IsWhiteSpace(c))){e.Handled=true;Safe(()=>StageSearch(e.Text));}};
   w.Deactivated+=delegate{if(!testing)Dispatcher.BeginInvoke(new Action(()=>{if(!StageOpen||stageFinding||stages.Any(x=>x.w.IsActive))return;if(DateTime.UtcNow<stageHold)s.w.Activate();else CloseStages(false);}));};
   return s;
  }
+ // Kapanan ekranın boş hali görünmez olarak hazır bekler. Sonraki açılışta yalnızca kartlar çizilir.
+ readonly Dictionary<DockView,Stage> spare=new Dictionary<DockView,Stage>();DispatcherTimer warmTimer;bool poolTest;
+ bool Pooling{get{return !closing&&(!testing||poolTest);}}
+ void Cloak(Stage s,bool on){
+  int n=on?1:0;s.cloaked=on&&!testing;if(!testing)DwmSetWindowAttribute(new WindowInteropHelper(s.w).Handle,13,ref n,4);
+ }
+ Stage TakeStage(DockView v){
+  Stage s;if(!spare.TryGetValue(v,out s))return BuildStage(v);
+  spare.Remove(v);if(s.area==v.area)return s;
+  s.w.Close();return BuildStage(v);
+ }
+ void ShowStage(Stage s){
+  if(!s.w.IsVisible)s.w.Show();
+  else SetWindowPos(new WindowInteropHelper(s.w).Handle,new IntPtr(-1),0,0,0,0,1|2|0x10);
+ }
+ // Hazır bekleyen ekran, yeni kartlar çizildikten sonra görünür. Yeni kurulan ekranı ContentRendered açar.
+ void Reveal(){
+  var ready=stages.Where(s=>s.drawn).ToList();if(ready.Count==0)return;
+  var now=stages;int tick=0;EventHandler wait=null;
+  wait=delegate{if(++tick<3&&stages==now)return;CompositionTarget.Rendering-=wait;if(stages==now)foreach(var s in ready)Cloak(s,false);};
+  CompositionTarget.Rendering+=wait;
+ }
+ void KeepStage(Stage s){
+  if(!Pooling||!Views.Contains(s.v)||spare.ContainsKey(s.v)){s.w.Close();return;}
+  s.field.Children.Clear();s.cards.Clear();s.pick=-1;s.field.Opacity=1;s.find.Visibility=Visibility.Visible;s.edge.Visibility=Visibility.Collapsed;
+  // Gizlemek odağı Windows'un seçtiği pencereye bırakır.
+  s.w.Hide();spare[s.v]=s;WarmLater(600);
+ }
+ void WarmLater(int ms){
+  if(!Pooling||testing)return;
+  if(warmTimer==null){warmTimer=new DispatcherTimer(DispatcherPriority.Background);warmTimer.Tick+=delegate{warmTimer.Stop();WarmStages();};}
+  warmTimer.Stop();warmTimer.Interval=TimeSpan.FromMilliseconds(ms);warmTimer.Start();
+ }
+ void WarmStages(){
+  if(StageOpen||closing||testing)return;
+  if(d.dock&&d.winMenu&&d.winTasks||d.altTab||d.corner!=0){
+   var made=new List<Stage>();foreach(var v in Views)if(!spare.ContainsKey(v)&&v.area.Width>0)made.Add(spare[v]=BuildStage(v));
+   if(made.Count>0)PaintBackdrops(made);
+  }
+  foreach(var s in spare.Values)if(!s.w.IsVisible){if(s.drawn)Cloak(s,true);s.w.Show();}
+ }
+ void DropStages(){foreach(var s in spare.Values.ToArray())s.w.Close();spare.Clear();WarmLater(2500);}
  const double StageTop=108;
  double StageBottom(DockView v){
   double used=v.dock==null?24:v.area.Bottom-v.dock.Top;
@@ -265,15 +308,17 @@ partial class Kavis {
    DwmUpdateThumbnailProperties(c.token,ref info);
   }
  }
- // Pencereler ekrandaki yerlerinden kartlara doğru kayar.
+ // Pencereler ekrandaki yerlerinden kartlara doğru kayar. Yalnızca Windows'un çizdiği canlı görüntüler oynar, Kavis tek kare çizer.
  void PlayStages(){
   if(!d.motion||testing){PlaceThumbs(1);return;}
-  foreach(var s in stages)s.field.Opacity=0;PlaceThumbs(0);
-  var clock=System.Diagnostics.Stopwatch.StartNew();
+  PlaceThumbs(0);
+  var clock=System.Diagnostics.Stopwatch.StartNew();var born=System.Diagnostics.Stopwatch.StartNew();
   stageMotion=delegate{
    if(!StageOpen){StopMotion();return;}
+   // Hareket, ekran gerçekten göründüğünde başlar.
+   if(stages.Any(s=>s.cloaked)&&born.ElapsedMilliseconds<500){clock.Restart();return;}
    double t=Math.Min(1,clock.ElapsedMilliseconds/210d),p=1-Math.Pow(1-t,3);
-   PlaceThumbs(p);foreach(var s in stages)s.field.Opacity=t;
+   PlaceThumbs(p);
    if(t>=1)StopMotion();
   };
   CompositionTarget.Rendering+=stageMotion;
@@ -288,15 +333,23 @@ partial class Kavis {
   CarryEnd();StopMotion();var old=stages;stages=null;stageAlt=false;altList=null;
   if(stageFinding){stageFinding=false;if(finder!=null&&finder.IsVisible)finder.Hide();}if(stageTimer!=null)stageTimer.Stop();stageTimer=null;
   if(back&&!testing&&stageBefore!=IntPtr.Zero&&IsWindow(stageBefore)&&!IsIconic(stageBefore))SetForegroundWindow(stageBefore);
-  foreach(var s in old){Detach(s);s.w.Close();}
+  foreach(var s in old){Detach(s);KeepStage(s);}
  }
  // Duvar kâğıdının bulanık hali. Son görüntü hemen kullanılır, yenisi arkada hazırlanır.
- async void PaintBackdrops(){
+ async void PaintBackdrops(List<Stage> now){
   try{
-   var now=stages;var areas=now.Select(s=>s.v.bounds).ToArray();
+   var areas=now.Select(s=>s.v.bounds).ToArray();
+   // Açılış animasyonuyla yarışmasın. İlk açılışta resim henüz yoktur, o zaman beklenmez.
+   if(now.All(s=>s.wall.Source!=null)){await Task.Delay(400);}
    var made=await Task.Run(()=>Backdrops(areas));
-   for(int i=0;i<now.Count;i++)if(made[i]!=null){backdrops[now[i].v.device]=made[i];if(stages==now)now[i].wall.Source=made[i];}
+   for(int i=0;i<now.Count;i++)if(made[i]!=null&&!SamePicture(backdrops.ContainsKey(now[i].v.device)?backdrops[now[i].v.device]:null,made[i])){backdrops[now[i].v.device]=made[i];now[i].wall.Source=made[i];}
   }catch(Exception e){Fault(e);}
+ }
+ // Duvar kâğıdı değişmediyse ekran boşuna yeniden çizilmez.
+ static bool SamePicture(ImageSource a,ImageSource b){
+  var x=a as BitmapSource;var y=b as BitmapSource;if(x==null||y==null||x.PixelWidth!=y.PixelWidth||x.PixelHeight!=y.PixelHeight)return false;
+  int row=x.PixelWidth*4;var p=new byte[row*x.PixelHeight];var q=new byte[p.Length];x.CopyPixels(p,row,0);y.CopyPixels(q,row,0);
+  for(int i=0;i<p.Length;i+=53)if(i%4!=3&&Math.Abs(p[i]-q[i])>3)return false;return true;
  }
  static ImageSource[] Backdrops(G.Rectangle[] areas){
   var h=WallWindow();R r;
@@ -323,6 +376,8 @@ partial class Kavis {
     }
    };
    copy(img,tiny,part);copy(tiny,big,new G.Rectangle(0,0,48,27));
+   // Karartma resme işlenir. Ekranda ayrı bir katman olsa her çizimde bütün ekran yeniden karıştırılırdı.
+   using(var g=G.Graphics.FromImage(big))using(var shade=new G.SolidBrush(G.Color.FromArgb(0x7A,9,11,18)))g.FillRectangle(shade,0,0,480,270);
    var bits=big.LockBits(new G.Rectangle(0,0,480,270),G.Imaging.ImageLockMode.ReadOnly,G.Imaging.PixelFormat.Format32bppRgb);
    try{var result=BitmapSource.Create(480,270,96,96,PixelFormats.Bgr32,null,bits.Scan0,bits.Stride*270,bits.Stride);result.Freeze();return result;}finally{big.UnlockBits(bits);}
   }
@@ -362,8 +417,12 @@ partial class Kavis {
   StageSearch("k");query.Text="";Check(StageOpen&&!finder.IsVisible,"clearing the text returns to the open windows");
   StageSearch("k");WinKeyPressed();Check(!StageOpen&&!finder.IsVisible,"Windows key closes search and open windows together");
   Overview();Dock();Check(!StageOpen,"rebuilding docks closes the screen");
+  poolTest=true;Overview();var kept=stages[0];CloseStages(true);Check(spare.ContainsValue(kept)&&!kept.w.IsVisible&&kept.cards.Count==0,"closed screen is kept ready without windows");
+  Overview();Check(stages[0]==kept&&kept.w.IsVisible&&kept.cards.Count==3&&kept.field.Children.Count==3,"kept screen is used again");CloseStages(false);
+  kept.area=new Rect(0,0,5,5);Overview();Check(stages[0]!=kept,"screen of another size is built again");CloseStages(false);DropStages();Check(spare.Count==0,"kept screens are released");poolTest=false;
   wins=new List<Win>();Overview();Check(StageOpen&&stages[0].field.Children.Count==1,"empty screen has a message");CloseStages(false);
-  using(var img=new G.Bitmap(200,100)){var b=Blurred(img,new G.Rectangle(0,0,100,100)) as BitmapSource;Check(b!=null&&b.PixelWidth==480&&b.IsFrozen,"blurred backdrop");}
+  using(var img=new G.Bitmap(200,100)){var b=Blurred(img,new G.Rectangle(0,0,100,100)) as BitmapSource;Check(b!=null&&b.PixelWidth==480&&b.IsFrozen,"blurred backdrop");
+   using(var g=G.Graphics.FromImage(img))g.Clear(G.Color.Orange);Check(SamePicture(b,b)&&!SamePicture(null,b)&&!SamePicture(b,Blurred(img,new G.Rectangle(0,0,100,100))),"unchanged wallpaper is not drawn again");}
   wins=keep;d.winMenu=menu;d.winTasks=tasks;UpdateWindows(wins,true);
  }
 }

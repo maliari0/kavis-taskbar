@@ -50,7 +50,7 @@ partial class Kavis {
    if(altList.Count==0){altList=null;return;}
    bool here=altList[0].h==front||testing;altPick=step<0?altList.Count-1:here&&altList.Count>1?1:0;
    // Hızlıca basıp bırakınca ekran hiç açılmaz, doğrudan önceki pencereye geçilir.
-   if(altShow==null){altShow=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(110)};altShow.Tick+=delegate{altShow.Stop();Safe(ShowAlt);};}
+   if(altShow==null){altShow=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(80)};altShow.Tick+=delegate{altShow.Stop();Safe(ShowAlt);};}
    altShow.Start();return;
   }
   if(stageAlt){var s=stages[0];int n=s.cards.Count;if(n>0)PickCard(s,((s.pick<0?0:s.pick+step)%n+n)%n);}
@@ -61,13 +61,13 @@ partial class Kavis {
   if(finder!=null&&finder.IsVisible)finder.Hide();if(board!=null&&board.IsVisible)board.Hide();if(player!=null&&player.IsVisible)player.Hide();
   if(activeDockMenu!=null)activeDockMenu.IsOpen=false;if(open)Fold();ClosePreview();
   AimAtCursor();stageAlt=true;stageBefore=GetForegroundWindow();altMouse=F.Cursor.Position;
-  var s=BuildStage(view);s.find.Visibility=Visibility.Hidden;stages=new List<Stage>{s};
-  FillStage(s,altList,false);PickCard(s,altPick);s.w.Show();Attach(s);PlaceThumbs(1);
+  var s=TakeStage(view);s.find.Visibility=Visibility.Hidden;stages=new List<Stage>{s};
+  FillStage(s,altList,false);PickCard(s,altPick);ShowStage(s);Attach(s);PlaceThumbs(1);Reveal();
   stageTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(450)};stageTimer.Tick+=delegate{
    // Kilit ekranı gibi bir durumda Alt'ın bırakıldığı kaçabilir.
    if(stageAlt&&!testing&&GetAsyncKeyState(18)>=0){altOn=false;AltDone();return;}SyncStages();
   };stageTimer.Start();
-  if(!testing)PaintBackdrops();
+  if(!testing)PaintBackdrops(stages);
  }
  void AltMove(Key key){
   if(altList==null)return;if(!stageAlt){altShow.Stop();ShowAlt();}

@@ -64,7 +64,7 @@ partial class Kavis {
   foreach(var g in groups){bool active=g.items.Any(x=>x.h==fg);if(active)ReadBadge(g);if(g.dot==null)continue;g.dot.Width=active?13:4;g.dot.Background=active?B(accent):Brushes.White;}
  }
  void Dock(){
-  if(activeDockMenu!=null)activeDockMenu.IsOpen=false;ClosePreview();CloseStages(false);
+  if(activeDockMenu!=null)activeDockMenu.IsOpen=false;ClosePreview();CloseStages(false);DropStages();
   Each(()=>{ReleaseSpace();if(dock!=null)dock.Close();dock=null;stats=energy=dockMusic=null;dots=null;offset=0;collapsed=false;});
   SyncViews();
   if(!d.dock){if(editing){editing=false;editor.Close();}if(studio)RedrawRims();smallPlayer=null;SyncBar();return;}
