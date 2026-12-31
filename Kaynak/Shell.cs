@@ -75,7 +75,7 @@ partial class Kavis {
  IntPtr Hook(IntPtr hwnd,int msg,IntPtr wp,IntPtr lp,ref bool handled){
   if(msg==0x02B1&&(wp.ToInt32()==7||wp.ToInt32()==8)){
    if(wp.ToInt32()==7){StopRev();SilenceAlerts();}else{BindRev();NotchStart();}
-   if(wp.ToInt32()==7)DisconnectWin();else if(d.dock&&d.winMenu&&!testing){DisconnectWin();ConnectWin();}
+   if(wp.ToInt32()==7)DisconnectWin();else if(KeysWanted&&!testing){DisconnectWin();ConnectWin();}
   }
   if(msg==0x312&&wp.ToInt32()==705){TriggerRev(F.Cursor.Position,GetForegroundWindow(),true);handled=true;}
   if(msg==0x312&&wp.ToInt32()==704){Safe(Search);handled=true;}if(msg==0x312&&wp.ToInt32()==703){Go(5);handled=true;}

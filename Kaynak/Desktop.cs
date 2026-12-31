@@ -88,7 +88,7 @@ partial class Kavis {
  void SyncDesktop(){
   if(testing||!desktopReady)return;
   if(!UseTrayHide){trayUntil=DateTime.MinValue;EndTrayWatch();trayStatus="Windows çubuğu bekleniyor";RestoreTray(myPid);ownedTray=IntPtr.Zero;trayFault=false;revealCount=0;}
-  if(d.dock&&d.winMenu)ConnectWin();else DisconnectWin();
+  if(KeysWanted)ConnectWin();else DisconnectWin();
  }
  const string RestoreEventName=@"Local\Kavis.ReturnTaskbar.5";
  EventWaitHandle emergency;
@@ -101,6 +101,10 @@ partial class Kavis {
  void ReturnWindows(){
   d.replace=false;d.winMenu=false;Save();Dock();
   if(prefs!=null&&prefs.IsVisible)PaintPrefs();
+ }
+ // Ekran kartı sürücüsü her programda onlarca MB yer tutar. Kavis'in yüzeyleri küçük olduğu için işlemciyle çizmek aynı akıcılıktadır.
+ void SyncDrawing(){
+  System.Windows.Media.RenderOptions.ProcessRenderMode=d.lightMemory?System.Windows.Interop.RenderMode.SoftwareOnly:System.Windows.Interop.RenderMode.Default;
  }
  void BeginDesktop(){
   try{emergency=new EventWaitHandle(false,EventResetMode.AutoReset,RestoreEventName);}catch{}
@@ -162,9 +166,14 @@ partial class Kavis {
  IntPtr WindowsKey(int code,IntPtr msg,IntPtr data){
   try{
    if(!testing&&code>=0&&!closing&&(Marshal.ReadInt32(data,8)&16)==0){
-    int vk=Marshal.ReadInt32(data);
+    int vk=Marshal.ReadInt32(data);bool down=msg.ToInt32()==0x100||msg.ToInt32()==0x104;
+    if(vk==9||vk==0x56||altOn||eaten.Count>0){
+     Action act;bool mask,take=TakeKey(vk,down,(Marshal.ReadInt32(data,8)&32)!=0,GetAsyncKeyState(17)<0,GetAsyncKeyState(16)<0,GetAsyncKeyState(91)<0||GetAsyncKeyState(92)<0,FrontFull,out act,out mask);
+     if(mask)MaskModifier();if(act!=null)Dispatcher.BeginInvoke(new Action(()=>Safe(act)));
+     if(take){if(heldWin!=0)combination=true;return new IntPtr(1);}
+    }
     bool modified=(vk==91||vk==92)&&(GetAsyncKeyState(16)<0||GetAsyncKeyState(17)<0||GetAsyncKeyState(18)<0);
-    if(SoloWin(vk,msg.ToInt32()==0x100||msg.ToInt32()==0x104,modified)&&!hiddenFull&&d.dock&&d.winMenu&&!(d.winTasks&&FrontFull())){
+    if(SoloWin(vk,down,modified)&&!hiddenFull&&d.dock&&d.winMenu&&!(d.winTasks&&FrontFull())){
      // Cancel the shell's bare modifier menu, then release the same Windows key.
      var input=new[]{new Input{type=1,vk=0xE8},new Input{type=1,vk=0xE8,flags=2},new Input{type=1,vk=(ushort)vk,flags=3}};
      if(SendInput(3,input,40)==3){Dispatcher.BeginInvoke(new Action(()=>Safe(WinKeyPressed)));return new IntPtr(1);}

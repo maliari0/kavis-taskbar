@@ -66,7 +66,7 @@ partial class Kavis {
   var h=GetForegroundWindow();return h!=IntPtr.Zero&&Covers(h,F.Screen.FromHandle(h).Bounds);
  }
  List<Win> StageWindows(DockView v,List<Win> all){
-  return sideViews.Count==0?all:all.Where(w=>F.Screen.FromHandle(w.h).DeviceName==v.device).ToList();
+  return stageAlt||sideViews.Count==0?all:all.Where(w=>F.Screen.FromHandle(w.h).DeviceName==v.device).ToList();
  }
  void Overview(){
   if(StageOpen){CloseStages(true);return;}
@@ -160,8 +160,9 @@ partial class Kavis {
   c.face=new Border{Width=c.home.Width,Height=c.home.Height,Padding=new Thickness(CardPad-2),CornerRadius=new CornerRadius(13),BorderThickness=new Thickness(2),Cursor=Cursors.Hand,Child=Panels(c.head,c.pane)};
   System.Windows.Automation.AutomationProperties.SetName(c.face,c.win.title);
   Canvas.SetLeft(c.face,c.home.X);Canvas.SetTop(c.face,c.home.Y);
-  c.face.MouseEnter+=delegate{PickCard(s,index);};
-  c.face.MouseLeftButtonDown+=(o,e)=>{if(CarryGrip(close,e.OriginalSource as DependencyObject)){e.Handled=true;CarryReady(s,c);}};
+  // Ekran farenin altında açılınca Alt + Tab seçimi değişmez, fare oynayınca değişir.
+  c.face.MouseEnter+=delegate{if(!stageAlt||F.Cursor.Position!=altMouse)PickCard(s,index);};
+  c.face.MouseLeftButtonDown+=(o,e)=>{if(!stageAlt&&CarryGrip(close,e.OriginalSource as DependencyObject)){e.Handled=true;CarryReady(s,c);}};
   c.face.MouseMove+=delegate{CarryMove(c);};
   c.face.LostMouseCapture+=delegate{if(carried==c)CarryEnd();};
   c.face.MouseLeftButtonUp+=(o,e)=>{e.Handled=true;if(!CarryDrop(c))Safe(()=>OpenCard(c));};
@@ -235,8 +236,9 @@ partial class Kavis {
    var now=StageWindows(s.v,all);
    if(new HashSet<IntPtr>(now.Select(x=>x.h)).SetEquals(s.cards.Select(c=>c.win.h)))continue;
    // Kalan kartlar yerlerini korusun diye eski sıra sürdürülür.
-   var order=s.cards.Select(c=>c.win.h).ToList();
+   var order=s.cards.Select(c=>c.win.h).ToList();int at=s.pick;var chosen=at>=0?order[at]:IntPtr.Zero;
    StopMotion();FillStage(s,now.OrderBy(x=>{int i=order.IndexOf(x.h);return i<0?int.MaxValue:i;}).ToList(),false);s.w.UpdateLayout();Attach(s);
+   if(at>=0&&s.cards.Count>0){int same=s.cards.FindIndex(c=>c.win.h==chosen);PickCard(s,same>=0?same:Math.Min(at,s.cards.Count-1));}
   }
   PlaceThumbs(1);
  }
@@ -283,7 +285,7 @@ partial class Kavis {
  static void Detach(Stage s){foreach(var c in s.cards)if(c.token!=IntPtr.Zero){DwmUnregisterThumbnail(c.token);c.token=IntPtr.Zero;}}
  void CloseStages(bool back){
   if(!StageOpen)return;
-  CarryEnd();StopMotion();var old=stages;stages=null;
+  CarryEnd();StopMotion();var old=stages;stages=null;stageAlt=false;altList=null;
   if(stageFinding){stageFinding=false;if(finder!=null&&finder.IsVisible)finder.Hide();}if(stageTimer!=null)stageTimer.Stop();stageTimer=null;
   if(back&&!testing&&stageBefore!=IntPtr.Zero&&IsWindow(stageBefore)&&!IsIconic(stageBefore))SetForegroundWindow(stageBefore);
   foreach(var s in old){Detach(s);s.w.Close();}
@@ -331,7 +333,7 @@ partial class Kavis {
  void WinKeyPressed(){if(d.winTasks)Overview();else AppMenu();}
 
  void StageChecks(){
-  CarryChecks();
+  CarryChecks();SwitcherChecks();ClipChecks();
   string xml="<Package xmlns='x'><Applications><Application Id='Main' Executable='a/One.exe'/><Application Id='Other' Executable='Two.exe'/></Applications></Package>";
   Check(StoreEntry(xml,@"a\one.exe")=="Main"&&StoreEntry(xml,"Two.exe")=="Other"&&StoreEntry(xml,"Three.exe")=="Main"&&StoreEntry("<bozuk","a")==null,"store application is found in its package");
   Check(StoreId(@"C:\WhatsApp.Root.exe")==null&&StoreId(@"C:\Program Files\WindowsApps\eksik")==null&&StoreId(Explorer)==null&&StoreId("Paket_x!App")==null,"other programs keep their own icon");

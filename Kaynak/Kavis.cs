@@ -38,7 +38,7 @@ public class Data {
  public int lightStyle=0,brightness=85,sensitivity=90,lightScale=100;
  public bool sparkles=true;
  public int corner=0;
- public bool strict=true,winMenu=false,winTasks=false,allDisks=false,hideNotch=false,onlineLrc=false,autoSource=true;
+ public bool strict=true,winMenu=false,winTasks=false,altTab=false,clipMenu=false,lightMemory=true,allDisks=false,hideNotch=false,onlineLrc=false,autoSource=true;
  public bool waveColor=true,volHud=true,btHud=false,showClock=true;
  public int mode=5;
  public string preferredSource="",lyricsFolder="";
@@ -121,7 +121,7 @@ partial class Kavis : Window {
  return (System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()?"●  Çevrimiçi":"○  Çevrimdışı")+(p.BatteryLifePercent>=0&&p.BatteryLifePercent<=1&&(int)p.BatteryChargeStatus<128?"    %"+Math.Round(p.BatteryLifePercent*100):"");}
  public Kavis(bool test){
  testing=test;StyleWindow(this);
- ReadSettings();if(!test&&!d.setup)SetSafeDefaults();
+ ReadSettings();if(!test&&!d.setup)SetSafeDefaults();SyncDrawing();
  var frame=Box(root,"#FC090A0D",20,5);frame.Margin=new Thickness(0);frame.CornerRadius=new CornerRadius(0,0,20,20);Content=frame;shell=frame;frame.BorderThickness=new Thickness(1,0,1,1);frame.BorderBrush=B("#29FFFFFF");
  SizeChanged+=delegate{Center();};
  Deactivated+=delegate{if(open&&!dialog){LostPanel("go"+page);Fold();}};
@@ -166,6 +166,7 @@ partial class Kavis : Window {
    try{
     w.Close();w.Content=null;w.Tag=null;
     if(w==prefs){prefs=null;settingsPlayer=null;recordRev=null;rail=options=matchesPane=null;prefQuery=null;scroller=null;prefTitle=null;previewLight=null;binding=false;}
+    if(w==clips){clips=null;clipQuery=null;clipList=null;clipScroll=null;}
     if(w==player){player=null;playerArt=playerButton=playerFrame=null;playerSong=playerArtist=playerStatus=lyricPast=lyricNow=lyricNext=timeLeft=timeRight=null;seekSlider=null;sourceRow=null;currentIds.Clear();}
     if(w==finder){requestNo++;fileSearchPending=false;finder=null;query=null;found=filters=null;resultScroll=null;pinAction=null;hitRows.Clear();diskHits.Clear();results.Clear();live.Clear();lastQuery="";}
     if(w==board){board=null;boardInput=null;boardTags=boardList=null;boardScroll=null;boardCount=null;boardKey=null;boardTiles.Clear();boardActs.Clear();}
