@@ -27,7 +27,7 @@ partial class Kavis {
  }
  // Panel penceresi basma anında gizlenirse Windows basmayı dock'a hiç iletmez, yalnızca bırakma gelir.
  void PressUp(){
-  if(!pressed&&pressKey==null)pressKey=lostKey;
+  if(!pressed&&pressKey==null&&(DateTime.UtcNow-lostAt).TotalMilliseconds<1500)pressKey=lostKey;
   pressed=false;lostKey=null;dockPress=true;
  }
  // Bu tıklama başladığında aynı panel açıktı: kapat, yeniden açma.
@@ -43,26 +43,40 @@ partial class Kavis {
   state.AddValueChanged(menu,changed);
  }
  // Dock öne geçmeyen bir penceredir: başka bir uygulama öndeyken Windows dışarıdaki tıklamayı menüye haber vermez.
- // Bu yüzden menü açılınca öne alınır ve açık kaldığı sürece dışarıya basılıp basılmadığına bakılır.
+ // Bu yüzden menü açıkken görünmez bir pencere öne alınır ve dışarıya basılıp basılmadığına bakılır.
+ // Menünün kendisi öne alınmaz: WPF klavye odağını değiştirir ve menüyü hemen kapatır. Görünmez pencere de aynı sebeple ayrı iş parçacığındadır.
+ IntPtr menuAnchor;
+ IntPtr MenuAnchor(){
+  if(menuAnchor!=IntPtr.Zero)return menuAnchor;
+  var ready=new System.Threading.ManualResetEventSlim();
+  new System.Threading.Thread(()=>{
+   menuAnchor=FogCreate(0x80,"Static","Kavis • Menü",unchecked((int)0x80000000),-32000,-32000,1,1,IntPtr.Zero,IntPtr.Zero,IntPtr.Zero,IntPtr.Zero);
+   if(menuAnchor!=IntPtr.Zero)ShowWindowAsync(menuAnchor,8);ready.Set();System.Windows.Threading.Dispatcher.Run();
+  }){IsBackground=true,Name="Kavis.Menu"}.Start();ready.Wait();return menuAnchor;
+ }
  static bool Outside(R r,int x,int y){return x<r.l||x>=r.r||y<r.t||y>=r.b;}
  void GuardMenu(ContextMenu menu){
   IntPtr self=IntPtr.Zero,before=IntPtr.Zero;bool raised=false;int[] buttons={1,2,4};
   var state=System.ComponentModel.DependencyPropertyDescriptor.FromProperty(ContextMenu.IsOpenProperty,typeof(ContextMenu));
   var watch=new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background){Interval=TimeSpan.FromMilliseconds(30)};
   watch.Tick+=delegate{
+   // Öne geçme başka iş parçacığında olduğundan bir an gecikebilir.
+   var front=GetForegroundWindow();raised|=front!=IntPtr.Zero&&front==menuAnchor;
+   if(raised&&(GetAsyncKeyState(27)&0x8000)!=0){menu.IsOpen=false;return;}
    bool press=false;foreach(int b in buttons)press|=GetAsyncKeyState(b)!=0;
    var p=System.Windows.Forms.Cursor.Position;R r;if(press&&GetWindowRect(self,out r)&&Outside(r,p.X,p.Y)){menu.IsOpen=false;return;}
-   var front=GetForegroundWindow();int pid;if(front==IntPtr.Zero||!raised&&front==before)return;
+   int pid;if(front==IntPtr.Zero||!raised&&front==before)return;
    GetWindowThreadProcessId(front,out pid);if(pid!=myPid)menu.IsOpen=false;
   };
   EventHandler closing=null;closing=delegate{
    if(menu.IsOpen)return;state.RemoveValueChanged(menu,closing);watch.Stop();
    // Önceki pencere, kullanıcı başka bir yere geçmediyse yeniden öne gelir.
-   if(raised&&GetForegroundWindow()==self&&IsWindow(before)&&!IsIconic(before))BringFront(before);
+   if(raised&&GetForegroundWindow()==menuAnchor&&IsWindow(before)&&!IsIconic(before))BringFront(before);
   };
   menu.Opened+=delegate{
    var source=PresentationSource.FromVisual(menu) as System.Windows.Interop.HwndSource;if(testing||source==null||!menu.IsOpen)return;
-   self=source.Handle;before=GetForegroundWindow();state.AddValueChanged(menu,closing);raised=before!=self&&BringFront(self);
+   self=source.Handle;before=GetForegroundWindow();state.AddValueChanged(menu,closing);int pid;GetWindowThreadProcessId(before,out pid);
+   raised=pid!=myPid&&BringFront(MenuAnchor());
    foreach(int b in buttons)GetAsyncKeyState(b);watch.Start();
   };
  }
@@ -77,6 +91,7 @@ partial class Kavis {
   foreach(var label in labels){var sign=((TextBlock)((StackPanel)MenuTitle(label)).Children[0]).Text;Check(sign!="\uE8A5"&&face!=null&&face.CharacterToGlyphMap.ContainsKey(sign[0]),"menu icon for "+label);}
   Check(((StackPanel)MenuTitle("Görev",IconFor(Explorer,IntPtr.Zero,32))).Children[0] is Image,"window entries show the application icon");
   var spot=new R{l=10,t=10,r=50,b=50};Check(!Outside(spot,10,49)&&Outside(spot,50,20)&&Outside(spot,20,9),"press outside a menu is recognised");
+  LostPanel("power");lostAt=DateTime.UtcNow.AddSeconds(-5);pressed=false;pressKey=null;PressUp();Check(!Again("power"),"menu closed long ago does not swallow a click");dockPress=false;pressKey=null;
   var held=new ContextMenu();MenuLook(held);TrackMenu(held,"held");held.IsOpen=true;Check(ShownKey()=="held","open menu is known to the dock");held.IsOpen=false;Check(ShownKey()!="held","closed menu is forgotten");
   if(Environment.GetEnvironmentVariable("KAVIS_RESIM")!=null){
    var list=new StackPanel{Background=B("#1B1E2B"),Width=260};list.Children.Add((UIElement)MenuTitle("Dosya Gezgini",IconFor(Explorer,IntPtr.Zero,32)));foreach(var label in labels.Distinct())list.Children.Add((UIElement)MenuTitle(label));
