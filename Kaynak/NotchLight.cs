@@ -72,7 +72,17 @@ partial class Kavis {
   readonly Brush bottomFade=Feather(true);
   readonly StreamGeometry[] silk=Enumerable.Range(0,12).Select(x=>new StreamGeometry()).ToArray();
   readonly Pen[] silkInk=Enumerable.Range(0,12).Select(x=>new Pen(new SolidColorBrush(),1)).ToArray();
+  // Yeni ışıklarda (13 ve sonrası) kenar solması ve genel parlaklık her parçaya baştan yazılır.
+  // Böylece pencereyi kaplayan üst üste saydamlık katmanları gerekmez.
+  readonly FogField fogs=new FogField(3,3);bool soft13,fogged;public void Attach(Window w){fogs.Attach(w);}double level=1,fadeLeft,fadeWidth,fadeTop,fadeHeight;Brush sideFade;
+  static double Ramp(double v,double a,double b){return Math.Max(0,Math.Min(1,(v-a)/(b-a)));}
+  double Across(double x){double u=(x-fadeLeft)/fadeWidth;return Ramp(u,.016,.17)*Ramp(1-u,.016,.17);}
+  double Down(double y){double u=(y-fadeTop)/fadeHeight;return 1-Ramp(u,.6,.965);}
   void Cloud(DrawingContext g,int ink,double x,double y,double rx,double ry,double amount){
+   if(soft13){
+    if(Math.Min(rx,ry)>=5){fogs.Puff(tones[ink].Color,x,y,rx,ry,Math.Min(1,amount),.52);return;}
+    amount=Math.Min(1,amount)*level*Across(x)*Down(y);
+   }
    int step=Step(amount);if(step==0)return;
    if(config.cycling){g.PushOpacity(Math.Min(1,amount));g.DrawEllipse(haze[ink],null,new Point(x,y),rx,ry);g.Pop();return;}
    var b=mist[ink,step];
@@ -80,6 +90,7 @@ partial class Kavis {
    g.DrawEllipse(b,null,new Point(x,y),rx,ry);
   }
   void Dot(DrawingContext g,int ink,double x,double y,double r,double amount){
+   if(soft13)amount=Math.Min(1,amount)*level*Across(x)*Down(y);
    int step=Step(amount);if(step==0)return;
    if(config.cycling){g.PushOpacity(Math.Min(1,amount));g.DrawEllipse(tones[ink],null,new Point(x,y),r,r);g.Pop();return;}
    var b=specks[ink,step];
@@ -91,6 +102,7 @@ partial class Kavis {
   readonly RadialGradientBrush[,] mist=new RadialGradientBrush[12,Steps+1];
   readonly SolidColorBrush[,] specks=new SolidColorBrush[12,Steps+1];
   static int Step(double amount){return (int)(Math.Max(0,Math.Min(1,amount))*Steps+.5);}
+  readonly bool[] silkDraw=new bool[12];
   void Atmosphere(DrawingContext g,double l,double w,double y,double h){
    double soft=config.mist*.01,move=config.motion*.01, density=config.smoke*.01;
    double baseY=y+Math.Min(21,h*.49),rise=config.spread, t=phase;
@@ -121,10 +133,11 @@ partial class Kavis {
       }
       var pen=silkInk[layer+side*6];double thickness=(layer==0?1.1:.56)*config.stroke/3d;if(thickness!=pen.Thickness)pen.Thickness=thickness;
       var gr=pen.Brush as LinearGradientBrush;
-      if(gr==null){gr=new LinearGradientBrush(Colors.White,Colors.Transparent,side==0?180:0);pen.Brush=gr;}
-      var col=tones[(ink+layer)%12].Color;if(gr.GradientStops[0].Color!=col){gr.GradientStops[0].Color=col;col.A=0;gr.GradientStops[1].Color=col;}
-      g.PushOpacity((layer==0?.68:.36)*(1-.48*soft)*(mode==19?1.3:1));
-      g.DrawGeometry(null,pen,silk[layer+side*6]);g.Pop();
+      if(gr==null){gr=new LinearGradientBrush();gr.StartPoint=new Point(side==0?1:0,0);gr.EndPoint=new Point(side==0?0:1,0);for(int q=0;q<=8;q++)gr.GradientStops.Add(new GradientStop(Colors.Transparent,q/8d));pen.Brush=gr;}
+      var col=tones[(ink+layer)%12].Color;
+      for(int q=0;q<=8;q++){col.A=(byte)(255*(1-q/8d)*Across(x+dir*s*q/8)+.5);if(gr.GradientStops[q].Color!=col)gr.GradientStops[q].Color=col;}
+      gr.Opacity=Math.Min(1,(layer==0?.68:.36)*(1-.48*soft)*(mode==19?1.3:1))*level;
+      silkDraw[layer+side*6]=true;
      }
     }else{
      int clouds=mode==23?9:6;
@@ -190,7 +203,7 @@ partial class Kavis {
     double u=j/52d;curveSines[j]=Math.Sin(Math.PI*u);
     s1[j]=Math.Sin(-10*u);c1[j]=Math.Cos(-10*u);s2[j]=Math.Sin(17*u);c2[j]=Math.Cos(17*u);
    }
-   OpacityMask=Feather(false);IsHitTestVisible=false;band.RelativeTransform=swivel;
+   sideFade=Feather(false);IsHitTestVisible=false;RenderOptions.SetBitmapScalingMode(this,BitmapScalingMode.LowQuality);band.RelativeTransform=swivel;
    for(int i=0;i<7;i++){stops[i]=new GradientStop(Colors.White,i/6d);band.GradientStops.Add(stops[i]);}
    for(int i=0;i<12;i++){
     tones[i]=new SolidColorBrush();lines[i]=new Pen(tones[i],2){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round,LineJoin=PenLineJoin.Round};
@@ -200,7 +213,7 @@ partial class Kavis {
   }
   public static int Frames;public static long Cost;public static readonly System.Collections.Generic.List<long> Stamps=new System.Collections.Generic.List<long>();
   protected override void OnRender(DrawingContext g){
-   long begin=Stopwatch.GetTimestamp();Draw(g);
+   long begin=Stopwatch.GetTimestamp();fogged=false;Draw(g);if(!fogged)fogs.Blank();
    if(Kavis.benchLevel!=null){Frames++;Stamps.Add(begin);Cost+=Stopwatch.GetTimestamp()-begin;}
   }
   void Draw(DrawingContext g){
@@ -221,8 +234,21 @@ partial class Kavis {
    }
    }
    var bounds=new Rect(0,0,ActualWidth,ActualHeight);var cut=n.live||n.shape==1?new Rect(l,y-r,w,h+r):box;
-   if(outside.Rect!=bounds)outside.Rect=bounds;if(inside.Rect!=cut)inside.Rect=cut;if(inside.RadiusX!=r)inside.RadiusX=inside.RadiusY=r;if(mask==null)mask=new CombinedGeometry(GeometryCombineMode.Exclude,outside,inside);g.PushClip(mask);g.PushOpacityMask(bottomFade);
-   g.PushOpacity(Math.Min(1,Math.Max(0,amp*n.power*.01)));
+   if(outside.Rect!=bounds)outside.Rect=bounds;if(inside.Rect!=cut)inside.Rect=cut;if(inside.RadiusX!=r)inside.RadiusX=inside.RadiusY=r;if(mask==null)mask=new CombinedGeometry(GeometryCombineMode.Exclude,outside,inside);g.PushClip(mask);
+   level=Math.Min(1,Math.Max(0,amp*n.power*.01));soft13=mode>=13;
+   if(soft13){
+    fadeLeft=l-span*1.08;fadeWidth=w+2.16*span;fadeTop=0;fadeHeight=Math.Min(ActualHeight,y+Math.Min(21,h*.49)+4+n.spread*(.72+.36*n.mist*.01)*1.3);
+    fogs.Begin(ActualWidth,ActualHeight);Array.Clear(silkDraw,0,12);
+    // Önce büyük bulutlar tek resimde toplanır, sonra çizgiler ve parçacıklar üstüne çizilir.
+    Atmosphere(g,l,w,y,h);
+    var group=mode<=15||mode==20||mode==21||mode==17?new DrawingGroup():null;
+    if(group!=null)using(var dots=group.Open())Fire(dots,l,w,y,h);
+    fogs.Fade(level,Across,Down);fogs.Cut(cut,r);fogs.Draw(g);fogged=true;
+    for(int i=0;i<12;i++)if(silkDraw[i])g.DrawGeometry(null,silkInk[i],silk[i]);
+    if(group!=null)g.DrawDrawing(group);
+    g.Pop();return;
+   }
+   g.PushOpacityMask(sideFade);g.PushOpacityMask(bottomFade);g.PushOpacity(level);
    double extent=Math.Max(3,n.spread*.8),soft=n.mist*.01;
    int layers=mode<10&&n.lowPower&&F.SystemInformation.PowerStatus.PowerLineStatus==F.PowerLineStatus.Offline?5:10;
    for(int i=mode>=10?0:layers;i>0;i--){
@@ -233,8 +259,7 @@ partial class Kavis {
    halo[0].Thickness=n.stroke*(mode==2?1.1+.35*mid:1);
    if(mode<10&&mode!=6&&mode!=9)g.DrawRoundedRectangle(null,halo[0],box,r,r);
    double bottom=y+h;
-   if(mode>=13){Atmosphere(g,l,w,y,h);if(mode<=15||mode==20||mode==21||mode==17)Fire(g,l,w,y,h);}
-   else if(mode>=10){
+   if(mode>=10){
     // Feathered plumes, without a hard perimeter.
     for(int layer=0;layer<3;layer++)for(int i=0;i<12;i++){
      double u=(i+.5)/12,phi=t*(.32+layer*.16)+i*.93+layer*2.4;
@@ -284,7 +309,7 @@ partial class Kavis {
      var pt=new Point(l+(i+.5)*w/12+8*Math.Sin(t+i*5),bottom+f*extent);
      g.PushOpacity((1-f)*(.26+.74*high));g.DrawEllipse(haze[i],null,pt,size*4,size*4);g.DrawEllipse(tones[i],null,pt,size,size);g.Pop();}
    }
-   g.Pop();g.Pop();g.Pop();
+   g.Pop();g.Pop();g.Pop();g.Pop();
   }
  }
 }

@@ -136,6 +136,7 @@ partial class Kavis {
     w.ShowActivated=false;w.IsHitTestVisible=false;Inactive(w);var handle=new System.Windows.Interop.WindowInteropHelper(w).Handle;
     SetWindowLong(handle,-20,GetWindowLong(handle,-20)|32);
     w.Content=shine=new GlowSurface{HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top};
+    if(!testing)shine.Attach(w);
    }
    int style=crownEvent==null?nc.mode:crownEvent.fx;
    // Hundreds of tiny dots in a layered window: the graphics card path costs about twice as much there.

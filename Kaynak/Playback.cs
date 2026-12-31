@@ -33,7 +33,8 @@ partial class Kavis {
    var tr=(ScaleTransform)b.RenderTransform;tr.BeginAnimation(ScaleTransform.ScaleYProperty,null);tr.ScaleY=active?.75:.18;
    if(active&&d.motion){
     var anim=new DoubleAnimation(.2,1,TimeSpan.FromMilliseconds(new[]{290,165,375,205}[i++])){AutoReverse=true,RepeatBehavior=RepeatBehavior.Forever,EasingFunction=new SineEase()};
-    tr.BeginAnimation(ScaleTransform.ScaleYProperty,anim);
+    // Bu küçük çubuklar için ekranın tam hızı gerekmez, saniyede 20 kare yeter.
+    Timeline.SetDesiredFrameRate(anim,20);tr.BeginAnimation(ScaleTransform.ScaleYProperty,anim);
    }
   }
  }

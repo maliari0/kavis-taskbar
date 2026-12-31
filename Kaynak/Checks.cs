@@ -333,6 +333,7 @@ partial class Kavis {
   var sheet=Box(grid,"#060919",0,14);sheet.Measure(new Size(1200,1060));sheet.Arrange(new Rect(sheet.DesiredSize));Snap(sheet,"Kavis-Isiklar-1.0");
   Check(grid.Children.Count==10,"ten light scenes rendered");
   for(int j=0;j<100;j++)FeedLevels(0,0,0);Check(Math.Max(bass,Math.Max(vocals,treble))<.001,"silent decay");
+  FogChecks();
   lights=false;studio=true;BuildRims();Check(rims.Count==4,"studio edge windows");studio=false;CloseRims();
   d=old;BuildDock();dockPress=true;Fold();Go(2);Check(open,"Dock shelf opens");Go(2);Check(!open,"second click dismisses shelf");dockPress=false;
   ToggleChecks();StageChecks();
