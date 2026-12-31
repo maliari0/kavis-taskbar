@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows.Media;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Controls;
@@ -41,7 +44,21 @@ partial class Kavis {
  void Click(Action run,Action lose=null,bool swallowed=false){
   if(lose!=null)lose();if(!swallowed)PressDown();PressUp();try{run();}finally{dockPress=false;pressKey=null;}
  }
+ void MenuChecks(){
+  var labels=new List<string>();Action<string,Action> note=(label,act)=>labels.Add(label);
+  AppActions(note,Explorer);labels.AddRange(new[]{"Kapat","Yeniden başlat","Uyku","Kilitle","Yeni pencere","Dock’a sabitle","Sabitlemeyi kaldır","Dock’tan kaldır","Pencereyi kapat","Tümünü kapat","Görevi sonlandır","Aç","Boşalt","Çentik ayarları","Bildirimler","Çentiği kapat","Dosya konumu","Yolu kopyala","Rafa ekle","Favorilere ekle","Favorilerden çıkar","Klasörden çıkar","Klasörü dağıt"});
+  GlyphTypeface face;new Typeface(new FontFamily("Segoe MDL2 Assets"),FontStyles.Normal,FontWeights.Normal,FontStretches.Normal).TryGetGlyphTypeface(out face);
+  foreach(var label in labels){var sign=((TextBlock)((StackPanel)MenuTitle(label)).Children[0]).Text;Check(sign!="\uE8A5"&&face!=null&&face.CharacterToGlyphMap.ContainsKey(sign[0]),"menu icon for "+label);}
+  Check(((StackPanel)MenuTitle("Görev",IconFor(Explorer,IntPtr.Zero,32))).Children[0] is Image,"window entries show the application icon");
+  if(Environment.GetEnvironmentVariable("KAVIS_RESIM")!=null){
+   var list=new StackPanel{Background=B("#1B1E2B"),Width=260};list.Children.Add((UIElement)MenuTitle("Dosya Gezgini",IconFor(Explorer,IntPtr.Zero,32)));foreach(var label in labels.Distinct())list.Children.Add((UIElement)MenuTitle(label));
+   foreach(FrameworkElement x in list.Children)x.Margin=new Thickness(12,7,0,7);list.Measure(new Size(260,2000));list.Arrange(new Rect(list.DesiredSize));
+   var pic=new System.Windows.Media.Imaging.RenderTargetBitmap(520,(int)list.ActualHeight*2,192,192,PixelFormats.Pbgra32);pic.Render(list);
+   var png=new System.Windows.Media.Imaging.PngBitmapEncoder();png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(pic));using(var f=System.IO.File.Create("menu.png"))png.Save(f);
+  }
+ }
  void ToggleChecks(){
+  MenuChecks();
   foreach(int n in new[]{8,3,2}){
    int k=n;if(open)Fold();lostKey=null;
    Click(()=>Go(k));Check(open&&page==k,"click opens panel "+k);

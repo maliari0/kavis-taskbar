@@ -31,9 +31,17 @@ partial class Kavis {
   menu.Template=darkMenu;menu.Resources[typeof(MenuItem)]=darkItem;
   menu.Foreground=Brushes.White;menu.FontSize=13;
  }
- static object MenuTitle(string label){
-  string glyph="\uE8A5";
-  if(label=="Dock'u düzenle")glyph="\uE70F";else if(label=="Saat tasarımları")glyph="\uE917";else if(label.StartsWith("Studio Light"))glyph="\uE706";
+ static readonly Dictionary<string,string> menuGlyphs=new Dictionary<string,string>{
+  {"Kapat","\uE7E8"},{"Yeniden başlat","\uE72C"},{"Uyku","\uE708"},{"Kilitle","\uE72E"},
+  {"Yeni pencere","\uE78B"},{"Yönetici olarak çalıştır","\uE7EF"},{"Dosya konumunu aç","\uED25"},{"Dosya konumu","\uED25"},
+  {"Pencereyi kapat","\uE711"},{"Tümünü kapat","\uE711"},{"Görevi sonlandır","\uE71A"},
+  {"Sabitlemeyi kaldır","\uE77A"},{"Dock’tan kaldır","\uE77A"},{"Boşalt","\uE74D"},{"Bildirimler","\uEA8F"},{"Çentiği kapat","\uE711"},
+  {"Yolu kopyala","\uE8C8"},{"Rafa ekle","\uE710"},{"Favorilere ekle","\uE734"},{"Favorilerden çıkar","\uE8D9"},{"Klasörü dağıt","\uED25"}};
+ // Pencere başlıklarında yazıdan simge tahmin edilmez, uygulamanın kendi simgesi verilir.
+ static object MenuTitle(string label,ImageSource picture=null){
+  string glyph="\uE8A5",known;
+  if(menuGlyphs.TryGetValue(label,out known))glyph=known;
+  else if(label=="Dock'u düzenle")glyph="\uE70F";else if(label=="Saat tasarımları")glyph="\uE917";else if(label.StartsWith("Studio Light"))glyph="\uE706";
   else if(label.StartsWith("Çekim"))glyph="\uE714";else if(label=="Temizle")glyph="\uE894";else if(label=="Sistem tepsisi")glyph="\uE70E";else if(label=="Aç")glyph="\uE8A7";else if(label.Contains("abitle"))glyph="\uE718";
   else if(label.Contains("taşı"))glyph=label.StartsWith("Sol")?"\uE72B":"\uE72A";
   else if(label.Contains("ışık")||label.Contains("Işık"))glyph="\uE945";
@@ -43,7 +51,9 @@ partial class Kavis {
   else if(label.Contains("Windows"))glyph="\uE72C";else if(label.Contains("Görev"))glyph="\uE9D9";
   else if(label.EndsWith("çıkar"))glyph="\uE738";else if(label.EndsWith("çık"))glyph="\uE7E8";
   var name=T(label,13);name.MaxWidth=305;name.Margin=new Thickness(12,0,4,0);
-  var row=Row(Symbol(glyph,14,label.EndsWith("çık")?"#FF99A0":ice),name);row.HorizontalAlignment=HorizontalAlignment.Left;
+  UIElement sign=Symbol(glyph,14,label.EndsWith("çık")||label=="Görevi sonlandır"?"#FF99A0":ice);
+  if(picture!=null){sign=new Image{Source=picture,Width=16,Height=16,Margin=new Thickness(-1,0,-1,0)};RenderOptions.SetBitmapScalingMode(sign,BitmapScalingMode.HighQuality);}
+  var row=Row(sign,name);row.HorizontalAlignment=HorizontalAlignment.Left;
   return row;
  }
  string[] toolsNames={"Işıklar","Dosya rafı","Su","Arama","Takvim","Odak","Denetim","Bağlantılar","Görevler","Notlar","Teleprompter","Bildirimler","Temizle"};

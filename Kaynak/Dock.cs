@@ -294,7 +294,7 @@ partial class Kavis {
   MenuLook(menu);
   Action<string,Action> add=(label,click)=>{var m=new MenuItem{Header=MenuTitle(label),Padding=new Thickness(9,6,9,6)};m.Click+=delegate{Safe(click);};menu.Items.Add(m);};
   if(g!=null){
-   foreach(var win in g.items){var item=win;add(item.title.Length>55?item.title.Substring(0,53)+"…":item.title,()=>SwitchTo(item.h,false));}
+   foreach(var win in g.items){var item=win;string title=item.title.Length>55?item.title.Substring(0,53)+"…":item.title;add(title,()=>SwitchTo(item.h,false));((MenuItem)menu.Items[menu.Items.Count-1]).Header=MenuTitle(title,IconFor(String.IsNullOrEmpty(item.path)?g.path:item.path,item.h,32));}
    if(!String.IsNullOrEmpty(g.path)){
     add("Yeni pencere",()=>Launch(g.path));add(g.pinned?"Sabitlemeyi kaldır":"Dock’a sabitle",()=>{if(g.pinned)d.pins.Remove(g.path);else d.pins.Add(g.path);Save();UpdateWindows(wins,true);});
     AppActions(add,g.path);

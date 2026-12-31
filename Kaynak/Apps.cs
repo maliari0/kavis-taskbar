@@ -130,7 +130,7 @@ partial class Kavis {
  }
  void TileMenu(Border b,Hit h,string folder){
   var menu=new ContextMenu{PlacementTarget=b,Placement=System.Windows.Controls.Primitives.PlacementMode.MousePoint};MenuLook(menu);boardMenu=true;
-  Action<string,Action> item=(s,a)=>{var m=new MenuItem{Header=s,Padding=new Thickness(10,6,10,6)};m.Click+=delegate{Safe(()=>{a();Save();PaintBoard();});};menu.Items.Add(m);};
+  Action<string,Action> item=(s,a)=>{var m=new MenuItem{Header=MenuTitle(s),Padding=new Thickness(10,6,10,6)};m.Click+=delegate{Safe(()=>{a();Save();PaintBoard();});};menu.Items.Add(m);};
   if(h!=null){
    AppActions(item,h.path);bool fav=d.favorites.Contains(h.path);
    item(fav?"Favorilerden çıkar":"Favorilere ekle",()=>{if(fav)d.favorites.Remove(h.path);else d.favorites.Add(h.path);});
